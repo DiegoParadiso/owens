@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import CurrencyInput from '@/Components/CurrencyInput';
+import { formatCurrency, cleanCurrency } from '@/Utils/Formatters';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 
@@ -31,22 +32,6 @@ export default function Index({ openRegister, currentBalance, income, expense, m
         amount: '',
         description: '',
     });
-
-    const cleanCurrency = (val) => {
-        if (!val) return 0;
-        if (typeof val === 'number') return val;
-        // Strip '$' and '.' (thousands), then replace ',' with '.' for JS parsing
-        return parseFloat(String(val).replace(/[$.]/g, '').replace(',', '.')) || 0;
-    };
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('es-AR', {
-            style: 'currency',
-            currency: 'ARS',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
-    };
 
     const formatTime = (dateString) => {
         const date = new Date(dateString);
@@ -198,7 +183,7 @@ export default function Index({ openRegister, currentBalance, income, expense, m
                                 required
                                 value={openData.opening_amount}
                                 onChange={(e) => setOpenData('opening_amount', e.target.value)}
-                                placeholder="$0.00"
+                                placeholder="$0,00"
                                 autoFocus
                             />
                             {openErrors.opening_amount && <div className="text-danger small mt-1">{openErrors.opening_amount}</div>}
@@ -387,7 +372,7 @@ export default function Index({ openRegister, currentBalance, income, expense, m
                             required
                             value={closeData.closing_amount}
                             onChange={(e) => setCloseData('closing_amount', e.target.value)}
-                            placeholder="$0.00"
+                            placeholder="$0,00"
                             autoFocus
                         />
                         {closeErrors.closing_amount && <div className="text-danger small mt-1">{closeErrors.closing_amount}</div>}
@@ -431,7 +416,7 @@ export default function Index({ openRegister, currentBalance, income, expense, m
                             required
                             value={movData.amount}
                             onChange={(e) => setMovData('amount', e.target.value)}
-                            placeholder="$0.00"
+                            placeholder="$0,00"
                         />
                         {movErrors.amount && <div className="text-danger small mt-1">{movErrors.amount}</div>}
                     </div>

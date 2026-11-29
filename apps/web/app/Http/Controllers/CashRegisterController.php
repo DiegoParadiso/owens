@@ -181,6 +181,13 @@ class CashRegisterController extends Controller
     public function close(Request $request, $id)
     {
         $register = CashRegister::findOrFail($id);
+
+        $user = Auth::user();
+        $isPrivileged = in_array($user->role, ['admin', 'owner'], true);
+
+        if ((int) $register->user_id !== (int) $user->id && !$isPrivileged) {
+            abort(403);
+        }
         
         if ($register->status !== 'open') {
             return redirect()->back()->with('error', 'Esta caja ya está cerrada.');

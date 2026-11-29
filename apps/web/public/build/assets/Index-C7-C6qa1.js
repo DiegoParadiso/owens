@@ -1,0 +1,1 @@
+import{j as o}from"./app-CU96aYSP.js";import"./lottie-react.esm-D8_6RHot.js";import t from"./ComingSoon-BG51WZ9W.js";import"./MainLayout-BfJuLLpF.js";function p({products:r}){return o.jsx(t,{title:"Sección en Construcción"})}export{p as default};

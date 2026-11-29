@@ -65,9 +65,11 @@ describe('UC-03: Cierre de Sesión de Caja (Cierre Ciego)', () => {
         cashPage.visit();
     });
 
-    it('DADO que el campo de cierre espera un monto, CUANDO el Cajero ingresa letras, ENTONCES el sistema NO DEBE aceptar caracteres no numéricos', () => {
+    it('DADO que el campo de cierre espera un monto, CUANDO el Cajero ingresa letras o decimales con punto/coma y miles, ENTONCES rechaza letras y formatea pesos argentinos sin romper los miles', () => {
         cashPage.openCloseDrawer();
         cy.get('input#closing_amount').type('abcd').should('have.value', '$');
+        cy.get('input#closing_amount').clear().type('15000').should('have.value', '$15.000').blur().should('have.value', '$15.000,00');
+        cy.get('input#closing_amount').clear().type('1500.50').should('have.value', '$1.500,50').blur().should('have.value', '$1.500,50');
     });
 
     it('DADO que la caja está abierta, CUANDO el Cajero confirma el conteo a ciegas, ENTONCES oculta el saldo esperado antes de confirmar y exhibe el resultado después', () => {

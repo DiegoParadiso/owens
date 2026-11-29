@@ -3,44 +3,48 @@
     "file": "assets/Alerts-4OYCZNDp.js",
     "name": "Alerts"
   },
-  "_CurrencyInput-DKqaXOPV.js": {
-    "file": "assets/CurrencyInput-DKqaXOPV.js",
+  "_CurrencyInput-4Un2uHUo.js": {
+    "file": "assets/CurrencyInput-4Un2uHUo.js",
     "name": "CurrencyInput",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
-  "_Drawer-phy3m9yV.js": {
-    "file": "assets/Drawer-phy3m9yV.js",
+  "_Drawer-DH1JrYP1.js": {
+    "file": "assets/Drawer-DH1JrYP1.js",
     "name": "Drawer",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
-  "_FinanceNavbar-Db6HYt0s.js": {
-    "file": "assets/FinanceNavbar-Db6HYt0s.js",
+  "_FinanceNavbar-fotIEnhp.js": {
+    "file": "assets/FinanceNavbar-fotIEnhp.js",
     "name": "FinanceNavbar",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
-  "_MainLayout-DSqcYDVt.js": {
-    "file": "assets/MainLayout-DSqcYDVt.js",
+  "_Formatters-DeVhGHwa.js": {
+    "file": "assets/Formatters-DeVhGHwa.js",
+    "name": "Formatters"
+  },
+  "_MainLayout-BfJuLLpF.js": {
+    "file": "assets/MainLayout-BfJuLLpF.js",
     "name": "MainLayout",
     "imports": [
       "resources/js/app.jsx",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
-  "_Pagination-BrlHz93g.js": {
-    "file": "assets/Pagination-BrlHz93g.js",
+  "_Pagination-wkmWSLh_.js": {
+    "file": "assets/Pagination-wkmWSLh_.js",
     "name": "Pagination",
     "imports": [
       "resources/js/app.jsx"
     ]
   },
-  "_lottie-react.esm-DldO6uCF.js": {
-    "file": "assets/lottie-react.esm-DldO6uCF.js",
+  "_lottie-react.esm-D8_6RHot.js": {
+    "file": "assets/lottie-react.esm-D8_6RHot.js",
     "name": "lottie-react.esm",
     "imports": [
       "resources/js/app.jsx"
@@ -52,17 +56,17 @@
     "isEntry": true
   },
   "resources/js/Pages/Auth/Login.jsx": {
-    "file": "assets/Login-DL9DefTv.js",
+    "file": "assets/Login-B7RiG9UW.js",
     "name": "Login",
     "src": "resources/js/Pages/Auth/Login.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/BurgerSelector.jsx": {
-    "file": "assets/BurgerSelector-2CJUxpSb.js",
+    "file": "assets/BurgerSelector-CKvAg_Ob.js",
     "name": "BurgerSelector",
     "src": "resources/js/Pages/BurgerSelector.jsx",
     "isDynamicEntry": true,
@@ -74,57 +78,59 @@
     ]
   },
   "resources/js/Pages/CashRegister/Index.jsx": {
-    "file": "assets/Index-CQeMPUcY.js",
+    "file": "assets/Index-B3t8epR0.js",
     "name": "Index",
     "src": "resources/js/Pages/CashRegister/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
-      "_CurrencyInput-DKqaXOPV.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
+      "_CurrencyInput-4Un2uHUo.js",
+      "_Formatters-DeVhGHwa.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Combos/Index.jsx": {
-    "file": "assets/Index-p8RY4TTt.js",
+    "file": "assets/Index-BXvE9qu_.js",
     "name": "Index",
     "src": "resources/js/Pages/Combos/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
-      "_CurrencyInput-DKqaXOPV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
+      "_CurrencyInput-4Un2uHUo.js",
+      "_Formatters-DeVhGHwa.js",
       "_Alerts-4OYCZNDp.js",
-      "_Pagination-BrlHz93g.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_Pagination-wkmWSLh_.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/ComingSoon.jsx": {
-    "file": "assets/ComingSoon-DgHWhKI2.js",
+    "file": "assets/ComingSoon-BG51WZ9W.js",
     "name": "ComingSoon",
     "src": "resources/js/Pages/ComingSoon.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_MainLayout-BfJuLLpF.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Dashboard.jsx": {
-    "file": "assets/Dashboard-BhWBtHT1.js",
+    "file": "assets/Dashboard-BJeUyORq.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/Dashboard.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_MainLayout-BfJuLLpF.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Dev/RetroalimentacionesShowcase.jsx": {
-    "file": "assets/RetroalimentacionesShowcase-eHTAch8U.js",
+    "file": "assets/RetroalimentacionesShowcase-DI7t0_FD.js",
     "name": "RetroalimentacionesShowcase",
     "src": "resources/js/Pages/Dev/RetroalimentacionesShowcase.jsx",
     "isDynamicEntry": true,
@@ -133,37 +139,38 @@
     ]
   },
   "resources/js/Pages/ExpenseCategories/Index.jsx": {
-    "file": "assets/Index-O_DJHMJz.js",
+    "file": "assets/Index-Bk4R6_gP.js",
     "name": "Index",
     "src": "resources/js/Pages/ExpenseCategories/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
       "_Alerts-4OYCZNDp.js",
-      "_FinanceNavbar-Db6HYt0s.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_FinanceNavbar-fotIEnhp.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Expenses/Index.jsx": {
-    "file": "assets/Index-UivAB0_Q.js",
+    "file": "assets/Index-BklvcB90.js",
     "name": "Index",
     "src": "resources/js/Pages/Expenses/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
-      "_CurrencyInput-DKqaXOPV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
+      "_CurrencyInput-4Un2uHUo.js",
+      "_Formatters-DeVhGHwa.js",
       "_Alerts-4OYCZNDp.js",
-      "_Pagination-BrlHz93g.js",
-      "_FinanceNavbar-Db6HYt0s.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_Pagination-wkmWSLh_.js",
+      "_FinanceNavbar-fotIEnhp.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Landing.jsx": {
-    "file": "assets/Landing-Bs0KbqlB.js",
+    "file": "assets/Landing-BZsenA2V.js",
     "name": "Landing",
     "src": "resources/js/Pages/Landing.jsx",
     "isDynamicEntry": true,
@@ -175,112 +182,114 @@
     ]
   },
   "resources/js/Pages/Menu/Index.jsx": {
-    "file": "assets/Index-Dwve2n10.js",
+    "file": "assets/Index-B2z0qduD.js",
     "name": "Index",
     "src": "resources/js/Pages/Menu/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_lottie-react.esm-DldO6uCF.js",
+      "_lottie-react.esm-D8_6RHot.js",
       "resources/js/Pages/ComingSoon.jsx",
-      "_MainLayout-DSqcYDVt.js"
+      "_MainLayout-BfJuLLpF.js"
     ]
   },
   "resources/js/Pages/Products/Index.jsx": {
-    "file": "assets/Index-CdNVngK2.js",
+    "file": "assets/Index-C7-C6qa1.js",
     "name": "Index",
     "src": "resources/js/Pages/Products/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_lottie-react.esm-DldO6uCF.js",
+      "_lottie-react.esm-D8_6RHot.js",
       "resources/js/Pages/ComingSoon.jsx",
-      "_MainLayout-DSqcYDVt.js"
+      "_MainLayout-BfJuLLpF.js"
     ]
   },
   "resources/js/Pages/Purchases/Index.jsx": {
-    "file": "assets/Index-BQbwrTea.js",
+    "file": "assets/Index-BtfDMWdt.js",
     "name": "Index",
     "src": "resources/js/Pages/Purchases/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
-      "_CurrencyInput-DKqaXOPV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
+      "_CurrencyInput-4Un2uHUo.js",
+      "_Formatters-DeVhGHwa.js",
       "_Alerts-4OYCZNDp.js",
-      "_Pagination-BrlHz93g.js",
-      "_FinanceNavbar-Db6HYt0s.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_Pagination-wkmWSLh_.js",
+      "_FinanceNavbar-fotIEnhp.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Reports/Index.jsx": {
-    "file": "assets/Index-DnSRlFph.js",
+    "file": "assets/Index-8wT9LOjI.js",
     "name": "Index",
     "src": "resources/js/Pages/Reports/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Sales/Index.jsx": {
-    "file": "assets/Index-C1hayk4V.js",
+    "file": "assets/Index-CgMUcn0z.js",
     "name": "Index",
     "src": "resources/js/Pages/Sales/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
       "_Alerts-4OYCZNDp.js",
-      "_Pagination-BrlHz93g.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_Formatters-DeVhGHwa.js",
+      "_Pagination-wkmWSLh_.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Settings/Index.jsx": {
-    "file": "assets/Index-BIoivV6M.js",
+    "file": "assets/Index-BCy1ArXS.js",
     "name": "Index",
     "src": "resources/js/Pages/Settings/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
       "_Alerts-4OYCZNDp.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Suppliers/Edit.jsx": {
-    "file": "assets/Edit-BKjbGuPk.js",
+    "file": "assets/Edit-BXLN4y8v.js",
     "name": "Edit",
     "src": "resources/js/Pages/Suppliers/Edit.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_MainLayout-BfJuLLpF.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/Pages/Suppliers/Index.jsx": {
-    "file": "assets/Index-BywJIGtM.js",
+    "file": "assets/Index-vb0-ewY3.js",
     "name": "Index",
     "src": "resources/js/Pages/Suppliers/Index.jsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.jsx",
-      "_MainLayout-DSqcYDVt.js",
-      "_Drawer-phy3m9yV.js",
+      "_MainLayout-BfJuLLpF.js",
+      "_Drawer-DH1JrYP1.js",
       "_Alerts-4OYCZNDp.js",
-      "_Pagination-BrlHz93g.js",
-      "_FinanceNavbar-Db6HYt0s.js",
-      "_lottie-react.esm-DldO6uCF.js"
+      "_Pagination-wkmWSLh_.js",
+      "_FinanceNavbar-fotIEnhp.js",
+      "_lottie-react.esm-D8_6RHot.js"
     ]
   },
   "resources/js/app.jsx": {
-    "file": "assets/app-BF8Gi5bf.js",
+    "file": "assets/app-CU96aYSP.js",
     "name": "app",
     "src": "resources/js/app.jsx",
     "isEntry": true,

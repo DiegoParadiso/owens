@@ -3,6 +3,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import { confirmAction } from '@/Utils/Alerts';
+import { formatCurrency } from '@/Utils/Formatters';
 
 import Pagination from '@/Components/Pagination';
 import InvoiceDrawer from '@/Components/InvoiceDrawer';
@@ -25,15 +26,6 @@ export default function Index({ sales = [], products = [], afip_config = {} }) {
     const [selectedSale, setSelectedSale] = useState(null);
     const [showInvoice, setShowInvoice] = useState(false);
     const [showSplitInputs, setShowSplitInputs] = useState(false);
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
-    };
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -231,10 +223,8 @@ export default function Index({ sales = [], products = [], afip_config = {} }) {
         const formData = {
             product_id: validRows.map(row => row.product_id),
             quantity: validRows.map(row => row.quantity),
-            price: validRows.map(row => row.price),
-            total_price: validRows.map(row => row.total),
-            total: grandTotal,
-            payment_method: data.payment_method
+            payment_method: data.payment_method,
+            split_payments: data.payment_method === 'multiple' ? data.split_payments : undefined,
         };
 
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import CurrencyInput from '@/Components/CurrencyInput';
+import { formatCurrency, cleanCurrency } from '@/Utils/Formatters';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import { confirmAction } from '@/Utils/Alerts';
 
@@ -18,15 +19,6 @@ export default function Index({ combos = [], products = [] }) {
         price: '',
         items: [],
     });
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
-    };
 
     const addRow = () => {
         setRows([...rows, { id: Date.now(), child_product_id: '', quantity: 1 }]);
@@ -88,13 +80,6 @@ export default function Index({ combos = [], products = [] }) {
         }
 
         setShowDrawer(false); // Close immediately
-
-        // cleanCurrency helper local or inline
-        const cleanCurrency = (val) => {
-            if (!val) return 0;
-            if (typeof val === 'number') return val;
-            return parseFloat(String(val).replace(/[$,]/g, '')) || 0;
-        };
 
         const formData = {
             name: data.name,
@@ -274,7 +259,7 @@ export default function Index({ combos = [], products = [] }) {
                             required
                             value={data.price}
                             onChange={(e) => setData('price', e.target.value)}
-                            placeholder="$0.00"
+                            placeholder="$0,00"
                         />
                     </div>
 

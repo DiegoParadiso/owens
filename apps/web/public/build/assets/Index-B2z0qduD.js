@@ -1,0 +1,1 @@
+import{j as o}from"./app-CU96aYSP.js";import"./lottie-react.esm-D8_6RHot.js";import r from"./ComingSoon-BG51WZ9W.js";import"./MainLayout-BfJuLLpF.js";function u({products:t=[],supplies:e=[],category:i="burger"}){return o.jsx(r,{title:"Sección en Construcción"})}export{u as default};

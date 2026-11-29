@@ -1,94 +1,111 @@
 import React, { useRef, useLayoutEffect } from 'react';
 
-export default function CurrencyInput({ value, onChange, className, placeholder = "$0.00", ...props }) {
+export default function CurrencyInput({ value, onChange, className, placeholder = "$0,00", ...props }) {
     const inputRef = useRef(null);
     const cursorRef = useRef(null);
 
-    // Helper to format number string with dots
     const formatNumber = (n) => {
-        return n.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        const digits = n.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    };
+
+    // Convert raw JS/DB numbers (e.g. 1500.50) to ARS decimal comma while preserving ARS thousands dots.
+    const normalizeToArsRaw = (val) => {
+        if (val === "" || val === undefined || val === null) return "";
+        if (typeof val === "number") {
+            return String(val).replace(".", ",");
+        }
+        const str = String(val).trim();
+        if (!str) return "";
+        if (str.startsWith("$") || str.includes(",")) {
+            return str;
+        }
+        const dotCount = (str.match(/\./g) || []).length;
+        if (dotCount === 1 && /\.\d{1,2}$/.test(str)) {
+            return str.replace(".", ",");
+        }
+        return str;
     };
 
     const formatCurrency = (val, blur = false) => {
-        let input_val = val;
+        if (val === "" || val === undefined || val === null) { return ""; }
 
-        if (input_val === "" || input_val === undefined || input_val === null) { return ""; }
+        const input_val = normalizeToArsRaw(val);
+        if (!input_val) { return ""; }
 
-        // Ensure input_val is a string
-        input_val = String(input_val);
-        input_val = input_val.replace('.', ','); // Allow typing dot but convert to comma
-
-        if (input_val.indexOf(",") >= 0) {
+        if (input_val.includes(",")) {
             const decimal_pos = input_val.indexOf(",");
-            let left_side = input_val.substring(0, decimal_pos);
-            let right_side = input_val.substring(decimal_pos);
-
-            left_side = formatNumber(left_side);
-            right_side = right_side.replace(/\D/g, "");
+            let left_side = formatNumber(input_val.substring(0, decimal_pos));
+            let right_side = input_val.substring(decimal_pos + 1).replace(/\D/g, "");
 
             if (blur) {
-                right_side += "00";
+                if (!left_side && !right_side) { return ""; }
+                left_side = left_side || "0";
+                right_side = (right_side + "00").substring(0, 2);
+            } else {
+                right_side = right_side.substring(0, 2);
             }
 
-            right_side = right_side.substring(0, 2);
-            input_val = "$" + left_side + "," + right_side;
-        } else {
-            input_val = formatNumber(input_val);
-            input_val = "$" + input_val;
-
-            if (blur) {
-                input_val += ",00";
-            }
+            return "$" + left_side + "," + right_side;
         }
-        return input_val;
+
+        const formattedInt = formatNumber(input_val);
+        if (!formattedInt) {
+            return blur ? "" : "$";
+        }
+        return blur ? ("$" + formattedInt + ",00") : ("$" + formattedInt);
     };
 
     // Initialize display value if incoming value exists
     const getDisplayValue = (val) => {
-        if (!val) return "";
-        // Check if it's already formatted
+        if (val === "" || val === undefined || val === null || val === 0) return "";
         if (String(val).startsWith('$')) return val;
-        // If it's a plain number, format it "on blur" style (full decimals) if needed,
-        // or just return as is if we want to respect the raw input?
-        // Actually, if we are binding to a cleaned number value, we want to show it formatted.
-        return formatCurrency(String(val), true);
+        return formatCurrency(val, true);
     };
 
     const handleChange = (e) => {
         const input = e.target;
         let input_val = input.value;
 
-        // --- Cursor Management Logic ---
-        // 1. Get original length and cursor position
-        const original_len = input_val.length;
-        const caret_pos = input.selectionStart;
-
-        // 2. Checking for decimal placement
-        input_val = input_val.replace('.', ','); // Convert typed dot to comma
-        if (input_val.indexOf(",") >= 0) {
-            const decimal_pos = input_val.indexOf(",");
-            let left_side = input_val.substring(0, decimal_pos);
-            let right_side = input_val.substring(decimal_pos);
-
-            left_side = formatNumber(left_side);
-            right_side = right_side.replace(/\D/g, "");
-            right_side = right_side.substring(0, 2);
-
-            input_val = "$" + left_side + "," + right_side;
-        } else {
-            input_val = formatNumber(input_val);
-            input_val = "$" + input_val;
+        if (input_val === "") {
+            cursorRef.current = null;
+            onChange({ target: { value: "", name: props.name } });
+            return;
         }
 
-        // 3. Store the desired cursor position
-        const updated_len = input_val.length;
-        cursorRef.current = updated_len - original_len + caret_pos;
+        const prev_display = String(getDisplayValue(value) || "");
+        const original_len = input_val.length;
+        const caret_pos = input.selectionStart ?? original_len;
 
-        // 4. Update parent state
-        onChange({ target: { value: input_val, name: props.name } });
+        // Only turn a newly typed dot into a decimal comma; leave existing thousands dots untouched.
+        if (!input_val.includes(",")) {
+            const prev_dots = (prev_display.match(/\./g) || []).length;
+            const curr_dots = (input_val.match(/\./g) || []).length;
+
+            if (curr_dots > prev_dots) {
+                if (caret_pos > 0 && input_val[caret_pos - 1] === ".") {
+                    input_val =
+                        input_val.substring(0, caret_pos - 1) +
+                        "," +
+                        input_val.substring(caret_pos);
+                } else if (prev_display === "" && curr_dots === 1 && /\.\d{0,2}$/.test(input_val)) {
+                    input_val = input_val.replace(".", ",");
+                }
+            }
+        }
+
+        const formatted_val = formatCurrency(input_val, false);
+        const updated_len = formatted_val.length;
+        const next_caret = updated_len - original_len + caret_pos;
+        cursorRef.current = formatted_val.startsWith("$")
+            ? Math.max(1, Math.min(formatted_val.length, next_caret))
+            : Math.max(0, Math.min(formatted_val.length, next_caret));
+
+        onChange({ target: { value: formatted_val, name: props.name } });
     };
 
     const handleBlur = (e) => {
+        cursorRef.current = null;
         let val = e.target.value;
         if (val) {
             const formatted = formatCurrency(val, true);

@@ -3,6 +3,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import { confirmAction } from '@/Utils/Alerts';
+import { formatCurrency } from '@/Utils/Formatters';
 import Pagination from '@/Components/Pagination';
 
 import ComingSoon from '@/Pages/ComingSoon';
@@ -33,15 +34,6 @@ export default function Index({ products = [], supplies = [], category = 'burger
     useEffect(() => {
         setData('category', category);
     }, [category]);
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
-    };
 
     const addRow = () => {
         setRows([...rows, { id: Date.now(), child_product_id: '', quantity: 1, use_usage_unit: false }]);

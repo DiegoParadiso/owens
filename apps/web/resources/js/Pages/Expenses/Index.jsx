@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import CurrencyInput from '@/Components/CurrencyInput';
+import { formatCurrency, cleanCurrency } from '@/Utils/Formatters';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import { confirmAction } from '@/Utils/Alerts';
 
@@ -52,28 +53,8 @@ export default function Index({ expenses = [], categories = [] }) {
         setData('split_payments', data.split_payments.filter((_, i) => i !== index));
     };
 
-    // Helper to clean currency string to float (handles both $1.500,00 and raw 1500.00)
-    const cleanCurrency = (val) => {
-        if (val === '' || val === null || val === undefined) return 0;
-        if (typeof val === 'number') return val;
-        const str = String(val).trim();
-        if (str.startsWith('$') || str.includes(',')) {
-            return parseFloat(str.replace(/[$.]/g, '').replace(',', '.')) || 0;
-        }
-        return parseFloat(str) || 0;
-    };
-
     const calculateSplitTotal = () => {
         return data.split_payments.reduce((sum, p) => sum + cleanCurrency(p.amount), 0);
-    };
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('es-AR', {
-            style: 'currency',
-            currency: 'ARS',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
     };
 
     const formatDate = (dateString) => {
@@ -338,7 +319,7 @@ export default function Index({ expenses = [], categories = [] }) {
                             required
                             value={data.amount}
                             onChange={(e) => setData('amount', e.target.value)}
-                            placeholder="$0.00"
+                            placeholder="$0,00"
                         />
                     </div>
                     <div className="mb-3">
@@ -490,7 +471,7 @@ export default function Index({ expenses = [], categories = [] }) {
                                         <div className="col-6">
                                             <CurrencyInput
                                                 className="form-control form-control-sm input-clean"
-                                                placeholder="$0.00"
+                                                placeholder="$0,00"
                                                 value={payment.amount}
                                                 onChange={(e) => updateSplitPayment(index, 'amount', e.target.value)}
                                             />

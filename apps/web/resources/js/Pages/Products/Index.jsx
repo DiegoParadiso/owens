@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import CurrencyInput from '@/Components/CurrencyInput';
+import { formatCurrency, cleanCurrency } from '@/Utils/Formatters';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import { confirmAction } from '@/Utils/Alerts';
 
@@ -38,21 +39,6 @@ export default function Index({ products }) {
     const handleClear = () => {
         setSearchQuery('');
         handleSearch('');
-    };
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
-    };
-
-    const cleanCurrency = (val) => {
-        if (!val) return '';
-        if (typeof val === 'number') return val;
-        return parseFloat(String(val).replace(/[$,]/g, '')) || '';
     };
 
     const handleSelectAll = (e) => {
@@ -117,7 +103,7 @@ export default function Index({ products }) {
 
         transform((data) => ({
             ...data,
-            price: cleanCurrency(data.price),
+            price: cleanCurrency(data.price, ''),
             stock: isManageStock ? data.stock : 0,
         }));
 
@@ -338,7 +324,7 @@ export default function Index({ products }) {
                                 required
                                 value={data.price}
                                 onChange={(e) => setData('price', e.target.value)}
-                                placeholder="$0.00"
+                                placeholder="$0,00"
                             />
                         </div>
                     )}

@@ -77,25 +77,65 @@ class SalesController extends Controller
     public function store(Request $request)
     {
         $validate = $request->validate([
-            'total' => 'required|numeric|min:0',
-            'product_id' => 'required',
-            'quantity' => 'required',
-            'product_id.*' => 'exists:products,id',
-            'quantity.*' => 'numeric|min:1',
-            'price' => 'required|array',
-            'price.*' => 'numeric|min:0',
-            'total_price' => 'required|array',
-            'total_price.*' => 'numeric|min:0',
-            'payment_method' => 'required',
-            'split_payments' => 'nullable|array',
-            'split_payments.*.method' => 'required_with:split_payments|in:cash,debit_card,credit_card,transfer,qr',
-            'split_payments.*.amount' => 'required_with:split_payments|numeric|min:0.01',
+            'product_id' => 'required|array|min:1',
+            'product_id.*' => 'required|integer|exists:products,id',
+            'quantity' => 'required|array|min:1',
+            'quantity.*' => 'required|integer|min:1',
+            'payment_method' => 'required|in:cash,debit_card,credit_card,transfer,qr,multiple',
+            'split_payments' => 'required_if:payment_method,multiple|array|min:1',
+            'split_payments.*.method' => 'required_if:payment_method,multiple|in:cash,debit_card,credit_card,transfer,qr',
+            'split_payments.*.amount' => 'required_if:payment_method,multiple|numeric|decimal:0,2|min:0.01',
         ], [
-            'total.required' => 'El total es obligatorio.',
             'product_id.required' => 'Debes agregar al menos un producto.',
             'payment_method.required' => 'Selecciona un método de pago.',
-            'split_payments.required' => 'Debes especificar los pagos divididos.',
+            'split_payments.required_if' => 'Debes especificar los pagos divididos.',
         ]);
+
+        $productIds = array_values($validate['product_id']);
+        $quantities = array_values($validate['quantity']);
+
+        if (count($productIds) !== count($quantities)) {
+            return redirect()->back()->withErrors([
+                'quantity' => 'Debe indicar una cantidad por cada producto.',
+            ]);
+        }
+
+        $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+        $saleItems = [];
+        $totalCents = 0;
+
+        foreach ($productIds as $index => $productId) {
+            $product = $products->get((int) $productId);
+            if (!$product) {
+                return redirect()->back()->withErrors([
+                    'product_id' => 'Uno de los productos seleccionados ya no está disponible.',
+                ]);
+            }
+
+            $priceCents = (int) round((float) $product->price * 100);
+            $subtotalCents = $priceCents * (int) $quantities[$index];
+            $totalCents += $subtotalCents;
+
+            $saleItems[] = [
+                'product' => $product,
+                'quantity' => (int) $quantities[$index],
+                'price' => $priceCents / 100,
+                'subtotal' => $subtotalCents / 100,
+            ];
+        }
+
+        $totalPrice = $totalCents / 100;
+
+        if ($request->payment_method === 'multiple') {
+            $splitTotalCents = collect($validate['split_payments'])
+                ->sum(fn ($payment) => (int) round((float) $payment['amount'] * 100));
+
+            if ($splitTotalCents !== $totalCents) {
+                return redirect()->back()->withErrors([
+                    'split_payments' => 'La suma de los pagos divididos debe ser igual al total de la venta.',
+                ]);
+            }
+        }
 
         DB::beginTransaction();
 
@@ -110,15 +150,15 @@ class SalesController extends Controller
             $sale_data = [
                 'sale_date' => now(),
                 'user_id' => Auth::user()->id,
-                'total_price' => $request->total,
+                'total_price' => $totalPrice,
                 'payment_method' => $request->payment_method,
             ];
 
             $savedSale = Sale::create($sale_data);
 
-            foreach ($request->product_id as $key => $productId) {
-                $product = Product::find($productId);
-                $quantitySold = $request->quantity[$key];
+            foreach ($saleItems as $item) {
+                $product = $item['product'];
+                $quantitySold = $item['quantity'];
 
                 try {
                     $manageStock = \App\Models\Setting::where('key', 'manage_stock')->value('value') ?? 'true';
@@ -134,27 +174,18 @@ class SalesController extends Controller
 
                 SaleDetail::create([
                     'sale_id' => $savedSale->id,
-                    'product_id' => $productId,
-                    'price' => $request->price[$key],
+                    'product_id' => $product->id,
+                    'price' => $item['price'],
                     'quantity' => $quantitySold,
-                    'subtotal' => $request->total_price[$key],
+                    'subtotal' => $item['subtotal'],
                     'cost' => $product->cost ?? 0, // SAVE HISTORICAL COST
                 ]);
             }
 
             // Handle payments (split or single)
-            if ($request->payment_method === 'multiple' && $request->has('split_payments')) {
-                // Validate that split payments sum equals total
-                $splitTotal = collect($request->split_payments)->sum('amount');
-                if (abs($splitTotal - $request->total) > 0.01) {
-                    DB::rollBack();
-                    return redirect()->back()->withErrors([
-                        'error' => 'La suma de los pagos divididos debe ser igual al total de la venta'
-                    ]);
-                }
-
+            if ($request->payment_method === 'multiple') {
                 // Create sale payment records
-                foreach ($request->split_payments as $payment) {
+                foreach ($validate['split_payments'] as $payment) {
                     SalePayment::create([
                         'sale_id' => $savedSale->id,
                         'payment_method' => $payment['method'],
@@ -187,7 +218,7 @@ class SalesController extends Controller
                         ->implode(', ');
 
                     $this->cashRegisterService->recordMovement(
-                        $request->total,
+                        $totalPrice,
                         'sale',
                         'Venta de ' . $productNames,
                         $savedSale->id

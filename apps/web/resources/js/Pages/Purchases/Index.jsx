@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import CurrencyInput from '@/Components/CurrencyInput';
+import { formatCurrency, cleanCurrency } from '@/Utils/Formatters';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import { confirmAction } from '@/Utils/Alerts';
 
@@ -38,16 +39,6 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
         return methods[method] || method;
     };
 
-    const cleanCurrency = (val) => {
-        if (val === '' || val === null || val === undefined) return 0;
-        if (typeof val === 'number') return val;
-        const str = String(val).trim();
-        if (str.startsWith('$') || str.includes(',')) {
-            return parseFloat(str.replace(/[$.]/g, '').replace(',', '.')) || 0;
-        }
-        return parseFloat(str) || 0;
-    };
-
     // Split payment helper functions
     const updateSplitPayment = (index, field, value) => {
         const updated = [...data.split_payments];
@@ -68,15 +59,6 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
 
     const calculateSplitTotal = () => {
         return data.split_payments.reduce((sum, p) => sum + cleanCurrency(p.amount), 0);
-    };
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-            maximumFractionDigits: 2
-        }).format(amount);
     };
 
     const formatDate = (dateString) => {
@@ -648,7 +630,7 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
                                                 className="form-control form-control-sm input-clean"
                                                 value={row.unit_cost}
                                                 onChange={(e) => updateRow(row.id, 'unit_cost', e.target.value)}
-                                                placeholder="$0.00"
+                                                placeholder="$0,00"
                                             />
                                         </td>
                                         <td>
