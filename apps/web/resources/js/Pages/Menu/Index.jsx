@@ -6,10 +6,10 @@ import { confirmAction } from '@/Utils/Alerts';
 import { formatCurrency } from '@/Utils/Formatters';
 import Pagination from '@/Components/Pagination';
 
-import ComingSoon from '@/Pages/ComingSoon';
+import RecipeCatalog from '@/Pages/Menu/RecipeCatalog';
 
-export default function Index({ products = [], supplies = [], category = 'burger' }) {
-    return <ComingSoon title="Sección en Construcción" />;
+export default function Index({ products = [], supplies = [], category = 'burger', search = '' }) {
+    return <RecipeCatalog products={products} supplies={supplies} category={category} search={search} />;
 
     const { system_mode } = usePage().props;
     const [showDrawer, setShowDrawer] = useState(false);

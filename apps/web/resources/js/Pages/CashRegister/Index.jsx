@@ -3,10 +3,10 @@ import MainLayout from '@/Layouts/MainLayout';
 import Drawer from '@/Components/Drawer';
 import CurrencyInput from '@/Components/CurrencyInput';
 import { formatCurrency, cleanCurrency } from '@/Utils/Formatters';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 
 
-export default function Index({ openRegister, currentBalance, income, expense, movements }) {
+export default function Index({ openRegister }) {
     const { flash } = usePage().props;
     const [showCloseDrawer, setShowCloseDrawer] = useState(false);
     const [showOpenDrawer, setShowOpenDrawer] = useState(false);
@@ -32,11 +32,6 @@ export default function Index({ openRegister, currentBalance, income, expense, m
         amount: '',
         description: '',
     });
-
-    const formatTime = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    };
 
     const submitClose = (e) => {
         e.preventDefault();
@@ -224,121 +219,13 @@ export default function Index({ openRegister, currentBalance, income, expense, m
                     </div>
                 </div>
 
-                <div className="row g-4 mb-4">
-                    <div className="col-md-4">
-                        <div className="card-dash h-100">
-                            <span className="card-label">Saldo actual</span>
-                            <h3 className="card-value">{formatCurrency(currentBalance)}</h3>
-                        </div>
-                    </div>
-                    <div className="col-md-4">
-                        <div className="card-dash h-100">
-                            <span className="card-label">Ingresos</span>
-                            <h3 className="card-value">{formatCurrency(income)}</h3>
-                        </div>
-                    </div>
-                    <div className="col-md-4">
-                        <div className="card-dash h-100">
-                            <span className="card-label">Egresos</span>
-                            <h3 className="card-value">{formatCurrency(expense)}</h3>
-                        </div>
-                    </div>
+                <div className="alert alert-info border mb-4">
+                    <strong className="d-block mb-1">Arqueo ciego activo</strong>
+                    <span className="small">
+                        Los saldos y movimientos con importes se mostrarán después de ingresar el conteo físico y cerrar la caja.
+                    </span>
                 </div>
 
-                <div className="card-minimal">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <h6 className="fw-bold mb-0">Movimientos recientes</h6>
-                    </div>
-
-                    <div className="table-responsive">
-                        <table className="table-minimal">
-                            <thead>
-                                <tr>
-                                    <th scope="col" style={{ width: '120px' }}>Hora</th>
-                                    <th scope="col">Descripción</th>
-                                    <th scope="col" className="text-end text-nowrap" style={{ width: '15%' }}>Monto</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {movements && movements.length > 0 ? movements.map((movement) => (
-                                    <tr key={movement.id}>
-                                        <td className="text-nowrap">{formatTime(movement.created_at)}</td>
-                                        <td className="fw-medium">
-                                            <div className="d-flex align-items-center gap-2">
-                                                {/* Icon Indicator */}
-                                                <div style={{ width: '20px', flexShrink: 0, display: 'flex', alignItems: 'center' }}>
-                                                    {movement.type === 'income' || movement.type === 'sale' ? (
-                                                        <span className="text-success d-flex" title="Ingreso">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-banknote-arrow-up-icon lucide-banknote-arrow-up">
-                                                                <path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5" />
-                                                                <path d="M18 12h.01" />
-                                                                <path d="M19 22v-6" />
-                                                                <path d="m22 19-3-3-3 3" />
-                                                                <path d="M6 12h.01" />
-                                                                <circle cx="12" cy="12" r="2" />
-                                                            </svg>
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-danger d-flex" title="Egreso">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-banknote-arrow-down-icon lucide-banknote-arrow-down">
-                                                                <path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5" />
-                                                                <path d="m16 19 3 3 3-3" />
-                                                                <path d="M18 12h.01" />
-                                                                <path d="M19 16v6" />
-                                                                <path d="M6 12h.01" />
-                                                                <circle cx="12" cy="12" r="2" />
-                                                            </svg>
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                {/* Description Text */}
-                                                <div>
-                                                    {(() => {
-                                                        if (movement.related) {
-                                                            // Handle Sale
-                                                            if (movement.type === 'sale') {
-                                                                const details = movement.related.sale_details || movement.related.saleDetails;
-                                                                if (details && details.length > 0) {
-                                                                    const products = details
-                                                                        .map(d => d.product ? d.product.name : '')
-                                                                        .filter(Boolean)
-                                                                        .join(', ');
-                                                                    return products ? `Venta de ${products}` : movement.description;
-                                                                }
-                                                            }
-                                                            // Handle Purchase
-                                                            if (movement.type === 'purchase') {
-                                                                const details = movement.related.details;
-                                                                if (details && details.length > 0) {
-                                                                    const products = details
-                                                                        .map(d => d.product ? d.product.name : '')
-                                                                        .filter(Boolean)
-                                                                        .join(', ');
-                                                                    return products ? `Compra de ${products}` : movement.description;
-                                                                }
-                                                            }
-                                                            // Handle Expense
-                                                            if (movement.type === 'expense') {
-                                                                return `Gasto de ${movement.related.description}`;
-                                                            }
-                                                        }
-                                                        return movement.description;
-                                                    })()}
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="text-end font-tabular fw-bold text-headings" style={{ fontSize: '1em' }}>{formatCurrency(movement.amount)}</td>
-                                    </tr>
-                                )) : (
-                                    <tr>
-                                        <td colSpan="3" className="text-center py-4 text-muted">No hay movimientos</td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
             </div>
 
 

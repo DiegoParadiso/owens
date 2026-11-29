@@ -6,40 +6,68 @@ use App\Models\Product;
 
 class StockService
 {
-    /**
-     * Add stock to a product and update its weighted average cost.
-     *
-     * @param Product $product
-     * @param float $quantity Quantity in PURCHASE UNITS (if applicable) or usage units
-     * @param float $unitCost Cost per UNIT provided in $quantity
-     * @return void
-     */
-    public function addStock(Product $product, float $quantity, float $unitCost)
+    public function __construct(
+        private ?MenuRecipeService $menuRecipeService = null,
+        private ?InventoryLotService $inventoryLotService = null
+    )
     {
-        $conversionFactor = $product->conversion_factor ?? 1;
-        
-        // If the quantity is in purchase units (e.g., boxes), convert to usage units (e.g., grams)
-        // But the calling controller usually handles the "quantity" meaning.
-        // In PurchaseController, $qty is Purchase Units.
-        // In ProductController::addStock, $qty is usually "generic" (assumed usage units if no complex logic, but let's check).
-        // Let's stick to the PurchaseController logic: Inputs are typically "Purchase Units".
-        
-        // However, to be safe and generic, we should probably accept "Usage Units".
-        // But PurchaseController calculates everything based on Purchase Units.
-        
-        // Let's standarize: The input quantity is strictly in USAGE UNITS.
-        // The caller must convert "Boxes" to "Grams" before calling this if they want to add "Grams".
-        // WAIT. PurchaseController does: $qtyInUsageUnits = $qty * $conversionFactor;
-        // So for PurchaseController, it sends "packs".
-        
-        // Let's make this method accept $quantity (raw input) and $conversionFactor explicit?
-        // No, let's just make the caller do the math for "quantity added to stock (usage units)".
-        
-        // Revised Signature:
-        // addStock(Product $product, float $addedUsageUnits, float $totalCostOfAddedStock)
-        
-        // But we need to calculate unit cost.
-        // $newCost = (($currentStock * $currentCost) + ($addedUsageUnits * $costPerUsageUnit)) / $newStock;
+    }
+    public function convertPurchaseQuantityToBaseUnits(Product $product, float $purchaseQuantity): float
+    {
+        $conversionFactor = (float) ($product->conversion_factor ?? 1);
+        $usageFactor = (float) ($product->usage_factor ?? 1);
+
+        if ($purchaseQuantity <= 0 || $conversionFactor <= 0 || $usageFactor <= 0) {
+            throw new \InvalidArgumentException('La cantidad y los factores de conversión deben ser mayores que cero.');
+        }
+
+        $baseUnits = $purchaseQuantity * $conversionFactor * $usageFactor;
+
+        if (!is_finite($baseUnits) || abs($baseUnits - round($baseUnits)) > 0.0000001) {
+            throw new \InvalidArgumentException('La cantidad convertida debe corresponder a unidades base enteras.');
+        }
+
+        return (float) round($baseUnits);
+    }
+
+    /**
+     * Add stock from a purchase and update its weighted average cost.
+     */
+    public function addStock(Product $product, float $quantity, float $unitCost): int
+    {
+        if (!is_finite($unitCost) || $unitCost < 0) {
+            throw new \InvalidArgumentException('El costo unitario no puede ser negativo.');
+        }
+
+        $qtyInBaseUnits = $this->convertPurchaseQuantityToBaseUnits($product, $quantity);
+        $this->updateStockAndCost($product, $qtyInBaseUnits, $quantity * $unitCost);
+
+        return (int) $qtyInBaseUnits;
+    }
+
+    public function removePurchasedStock(Product $product, int $baseQuantity, float $totalCost): void
+    {
+        if ($baseQuantity <= 0 || !is_finite($totalCost) || $totalCost < 0) {
+            throw new \InvalidArgumentException('La cantidad y el costo de la compra no son válidos.');
+        }
+
+        $currentStock = (int) $product->stock;
+        if ($currentStock < $baseQuantity) {
+            throw new \RuntimeException("No se puede revertir la compra: stock insuficiente de {$product->name}.");
+        }
+
+        $remainingStock = $currentStock - $baseQuantity;
+        $remainingValue = ($currentStock * (float) ($product->cost ?? 0)) - $totalCost;
+        if ($remainingStock > 0 && $remainingValue < -0.01) {
+            throw new \RuntimeException("No se puede revertir la compra sin generar un costo de stock negativo para {$product->name}.");
+        }
+
+        $product->update([
+            'stock' => $remainingStock,
+            'cost' => $remainingStock > 0 ? round(max(0, $remainingValue) / $remainingStock, 2) : 0,
+        ]);
+
+        $this->menuRecipeService?->recalculateDependentCosts($product->fresh());
     }
 
     /**
@@ -51,6 +79,10 @@ class StockService
      */
     public function updateStockAndCost(Product $product, float $qtyInUsageUnits, float $totalCost)
     {
+        if ($qtyInUsageUnits <= 0 || $totalCost < 0) {
+            throw new \InvalidArgumentException('La cantidad debe ser mayor que cero y el costo no puede ser negativo.');
+        }
+
         $currentStock = $product->stock;
         $currentCost = $product->cost ?? 0;
         
@@ -61,16 +93,18 @@ class StockService
 
         if ($newStock > 0) {
             // Weighted Average Cost
-            $newCost = (($currentStock * $currentCost) + $totalCost) / $newStock;
+            $newCost = round((($currentStock * $currentCost) + $totalCost) / $newStock, 2);
         } else {
             // Fallback if stock is zero/negative (shouldn't happen on add, but possible)
-            $newCost = $costPerUsageUnit;
+            $newCost = round($costPerUsageUnit, 2);
         }
 
         $product->update([
             'stock' => $newStock,
             'cost' => $newCost,
         ]);
+
+        $this->menuRecipeService?->recalculateDependentCosts($product->fresh());
     }
 
     /**
@@ -79,27 +113,48 @@ class StockService
      * @param Product $product
      * @param float $quantity
      * @param string $action 'deduct' or 'restore'
-     * @throws Exception
+     * @throws \RuntimeException
      */
-    public function processStock(Product $product, float $quantity, string $action = 'deduct')
+    public function processStock(Product $product, float $quantity, string $action = 'deduct', array $movementContext = [])
     {
         if ($action === 'deduct') {
-            $this->deductStock($product, $quantity);
+            return $this->deductStock($product, $quantity, $movementContext);
         } else {
-            $this->restoreStock($product, $quantity);
+            $this->restoreStock($product, $quantity, $movementContext);
+            return [];
         }
     }
 
-    public function deductStock(Product $product, float $quantity)
+    public function deductStock(Product $product, float $quantity, array $movementContext = []): array
     {
+        if ($quantity <= 0 || abs($quantity - round($quantity)) > 0.0000001) {
+            throw new \RuntimeException('La cantidad a descontar debe ser un entero mayor que cero.');
+        }
+
+        if ($product->exists && $this->inventoryLotService) {
+            return $this->inventoryLotService->consumeFefo($product, (int) $quantity, null, $movementContext);
+        }
+
         if ($product->stock < $quantity) {
-             throw new Exception("Stock insuficiente para: " . $product->name . " (Disponible: " . $product->stock . ", Solicitado: " . $quantity . ")");
+             throw new \RuntimeException("Stock insuficiente para: " . $product->name . " (Disponible: " . $product->stock . ", Solicitado: " . $quantity . ")");
         }
         $product->decrement('stock', $quantity);
+        return [];
     }
 
-    public function restoreStock(Product $product, float $quantity)
+    public function restoreStock(Product $product, float $quantity, array $movementContext = [])
     {
+        if ($product->exists && $this->inventoryLotService) {
+            if ($quantity < 0 || abs($quantity - round($quantity)) > 0.0000001) {
+                throw new \RuntimeException('La cantidad a restaurar debe ser un entero no negativo.');
+            }
+            if ($quantity > 0) {
+                $this->inventoryLotService->restoreUntrackedStock($product, (int) $quantity, $movementContext);
+            }
+
+            return;
+        }
+
         $product->increment('stock', $quantity);
     }
 }

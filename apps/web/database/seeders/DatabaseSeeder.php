@@ -2,9 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,16 +12,34 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+        $this->ensureLocalDatabase();
 
         $this->call([
-            AdminUserSeeder::class,
-            SaleSeeder::class,
+            UserSeeder::class,
+            LocalOperationsSeeder::class,
         ]);
+    }
+
+    private function ensureLocalDatabase(): void
+    {
+        if (!app()->environment('local', 'testing')) {
+            throw new \RuntimeException('La carga inicial solo está habilitada en entornos local o de pruebas.');
+        }
+
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'sqlite') {
+            throw new \RuntimeException('La carga inicial requiere SQLite local; no se modificó ninguna base.');
+        }
+
+        $database = $connection->getDatabaseName();
+        if (app()->environment('testing') && $database === ':memory:') {
+            return;
+        }
+
+        $expectedPath = realpath(database_path('database.sqlite'));
+        $databasePath = realpath($database);
+        if ($expectedPath === false || $databasePath !== $expectedPath) {
+            throw new \RuntimeException('La carga inicial solo admite apps/web/database/database.sqlite.');
+        }
     }
 }

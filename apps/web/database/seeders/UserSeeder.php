@@ -10,19 +10,21 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(['email' => 'admin@owens.com'], [
+        $initialPassword = Hash::make(env('OWENS_INITIAL_PASSWORD', 'password'));
+
+        User::firstOrCreate(['email' => 'admin@owens.com'], [
             'name' => 'N. Admin',
-            'password' => Hash::make('password'),
+            'password' => $initialPassword,
             'role' => 'admin',
         ]);
-        User::updateOrCreate(['email' => 'cajero@owens.com'], [
+        User::firstOrCreate(['email' => 'cajero@owens.com'], [
             'name' => 'N. Cajero',
-            'password' => Hash::make('password'),
+            'password' => $initialPassword,
             'role' => 'cajero',
         ]);
-        User::updateOrCreate(['email' => 'cocinero@owens.com'], [
+        User::firstOrCreate(['email' => 'cocinero@owens.com'], [
             'name' => 'N. Cocinero',
-            'password' => Hash::make('password'),
+            'password' => $initialPassword,
             'role' => 'cocinero',
         ]);
     }

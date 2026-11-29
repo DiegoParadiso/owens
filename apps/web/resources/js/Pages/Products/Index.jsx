@@ -8,10 +8,7 @@ import { confirmAction } from '@/Utils/Alerts';
 
 import Pagination from '@/Components/Pagination';
 
-import ComingSoon from '@/Pages/ComingSoon';
-
 export default function Index({ products }) {
-    return <ComingSoon title="Sección en Construcción" />;
     const { system_mode, manage_stock } = usePage().props;
     const isManageStock = String(manage_stock) !== 'false';
     const [showDrawer, setShowDrawer] = useState(false);
@@ -22,6 +19,12 @@ export default function Index({ products }) {
         type: 'single',
         price: '',
         stock: '',
+        purchase_unit: '',
+        usage_unit: '',
+        conversion_factor: '1',
+        base_unit: '',
+        usage_factor: '1',
+        shelf_life_days: '',
     });
 
     // Search State
@@ -71,19 +74,11 @@ export default function Index({ products }) {
                 onSuccess: () => {
                     window.toast.success('Producto inactivado', 'El producto ha sido inactivado correctamente.');
                 },
+                onError: (errors) => {
+                    window.toast.error('No se pudo inactivar', errors.product || 'Revisa el stock y las recetas activas relacionadas.');
+                },
             });
         }
-    };
-
-    const handleEdit = (product) => {
-        setEditingProduct(product);
-        setData({
-            name: product.name,
-            type: product.type || 'single',
-            price: product.price ? String(product.price) : '', // Ensure string for input
-            stock: product.stock !== null ? parseFloat(product.stock) : '',
-        });
-        setShowDrawer(true);
     };
 
     const openEditDrawer = (product) => {
@@ -93,6 +88,12 @@ export default function Index({ products }) {
             type: product.type || 'single',
             price: product.price ? String(product.price) : '', // Ensure string for input
             stock: product.stock !== null ? parseFloat(product.stock) : '',
+            purchase_unit: product.purchase_unit || '',
+            usage_unit: product.usage_unit || '',
+            conversion_factor: String(product.conversion_factor ?? 1),
+            base_unit: product.base_unit || '',
+            usage_factor: String(product.usage_factor ?? 1),
+            shelf_life_days: product.shelf_life_days ? String(product.shelf_life_days) : '',
         });
         setShowDrawer(true);
     };
@@ -104,7 +105,7 @@ export default function Index({ products }) {
         transform((data) => ({
             ...data,
             price: cleanCurrency(data.price, ''),
-            stock: isManageStock ? data.stock : 0,
+            stock: editingProduct ? data.stock : (isManageStock ? data.stock : 0),
         }));
 
         const options = {
@@ -232,7 +233,7 @@ export default function Index({ products }) {
                                                                 style={{ width: '8px', height: '8px', display: 'inline-block' }}
                                                             ></span>
                                                             <span className="fw-medium">
-                                                                {Number(product.stock).toLocaleString()} Unidades
+                                                                {Number(product.stock).toLocaleString()} {product.base_unit || 'unidades'}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -242,18 +243,18 @@ export default function Index({ products }) {
                                         <td className="text-center">
                                             <div className="d-flex justify-content-center gap-1">
                                                 <button
-                                                    className="btn btn-icon-only bg-transparent border-0 btn-action-icon"
+                                                    className="btn btn-sm text-muted me-1"
                                                     onClick={() => openEditDrawer(product)}
                                                     title="Editar"
                                                 >
-                                                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>edit_square</span>
+                                                    <i className="bi bi-pencil-square"></i>
                                                 </button>
                                                 <button
-                                                    className="btn btn-icon-only bg-transparent border-0 btn-action-icon"
+                                                    className="btn btn-sm text-danger"
                                                     onClick={() => handleDelete(product.id)}
-                                                    title="Eliminar"
+                                                    title="Inactivar"
                                                 >
-                                                    <span className="material-symbols-outlined" style={{ fontSize: '22px', transform: 'translateY(-1px)' }}>delete</span>
+                                                    <i className="bi bi-trash-fill"></i>
                                                 </button>
                                             </div>
                                         </td>
@@ -293,7 +294,7 @@ export default function Index({ products }) {
                 footer={
                     <>
                         <button type="button" className="btn btn-light" onClick={handleCloseDrawer}>Cancelar</button>
-                        <button type="button" className="btn btn-primary text-nowrap d-flex justify-content-center align-items-center" onClick={handleSubmit}>
+                        <button type="button" className="btn btn-primary text-nowrap d-flex justify-content-center align-items-center" onClick={handleSubmit} disabled={processing}>
                             {editingProduct ? 'Actualizar Producto' : 'Guardar Producto'}
                         </button>
                     </>
@@ -329,10 +330,90 @@ export default function Index({ products }) {
                         </div>
                     )}
 
+                    {data.type === 'supply' && (
+                        <div className="border rounded-3 p-3 mb-3">
+                            <h6 className="fw-semibold mb-1">Unidades y conversión</h6>
+                            <p className="small text-muted mb-3">
+                                Cantidad comprada × factor de compra × factor de uso = stock en unidad base. Los cambios se aplican a compras futuras.
+                            </p>
+                            <div className="row g-2">
+                                <div className="col-6">
+                                    <label htmlFor="purchase_unit" className="form-label">Unidad de compra</label>
+                                    <input
+                                        type="text"
+                                        className="form-control input-clean"
+                                        id="purchase_unit"
+                                        maxLength="50"
+                                        value={data.purchase_unit}
+                                        onChange={(e) => setData('purchase_unit', e.target.value)}
+                                        placeholder="Ej. bolsa"
+                                    />
+                                    {errors.purchase_unit && <div className="invalid-feedback d-block">{errors.purchase_unit}</div>}
+                                </div>
+                                <div className="col-6">
+                                    <label htmlFor="conversion_factor" className="form-label">Unidades de uso por compra</label>
+                                    <input
+                                        type="number"
+                                        className="form-control input-clean"
+                                        id="conversion_factor"
+                                        min="0.0001"
+                                        max="999999.9999"
+                                        step="0.0001"
+                                        required
+                                        value={data.conversion_factor}
+                                        onChange={(e) => setData('conversion_factor', e.target.value)}
+                                    />
+                                    {errors.conversion_factor && <div className="invalid-feedback d-block">{errors.conversion_factor}</div>}
+                                </div>
+                                <div className="col-6">
+                                    <label htmlFor="usage_unit" className="form-label">Unidad de uso</label>
+                                    <input
+                                        type="text"
+                                        className="form-control input-clean"
+                                        id="usage_unit"
+                                        maxLength="50"
+                                        value={data.usage_unit}
+                                        onChange={(e) => setData('usage_unit', e.target.value)}
+                                        placeholder="Ej. kilogramo"
+                                    />
+                                    {errors.usage_unit && <div className="invalid-feedback d-block">{errors.usage_unit}</div>}
+                                </div>
+                                <div className="col-6">
+                                    <label htmlFor="usage_factor" className="form-label">Unidades base por unidad de uso</label>
+                                    <input
+                                        type="number"
+                                        className="form-control input-clean"
+                                        id="usage_factor"
+                                        min="0.0001"
+                                        max="999999.9999"
+                                        step="0.0001"
+                                        required
+                                        value={data.usage_factor}
+                                        onChange={(e) => setData('usage_factor', e.target.value)}
+                                    />
+                                    {errors.usage_factor && <div className="invalid-feedback d-block">{errors.usage_factor}</div>}
+                                </div>
+                                <div className="col-12">
+                                    <label htmlFor="base_unit" className="form-label">Unidad base del stock</label>
+                                    <input
+                                        type="text"
+                                        className="form-control input-clean"
+                                        id="base_unit"
+                                        maxLength="50"
+                                        value={data.base_unit}
+                                        onChange={(e) => setData('base_unit', e.target.value)}
+                                        placeholder="Ej. gramo"
+                                    />
+                                    {errors.base_unit && <div className="invalid-feedback d-block">{errors.base_unit}</div>}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {(data.type === 'single' || (data.type === 'supply' && system_mode !== 'normal')) && isManageStock && (
                         <div className="mb-3">
                             <label htmlFor="stock" className="form-label">
-                                Stock Inicial
+                                {editingProduct ? 'Stock actual' : 'Stock Inicial'}
                             </label>
                             <input
                                 type="text"
@@ -340,6 +421,7 @@ export default function Index({ products }) {
                                 id="stock"
                                 min="0"
                                 required
+                                disabled={Boolean(editingProduct)}
                                 value={data.stock}
                                 onChange={(e) => {
                                     const val = e.target.value.replace(/[^0-9]/g, '');
@@ -350,8 +432,27 @@ export default function Index({ products }) {
                                     }
                                 }}
                             />
+                            {editingProduct && <div className="form-text">El stock se modifica mediante ingresos o movimientos de inventario.</div>}
+                            {errors.stock && <div className="invalid-feedback d-block">{errors.stock}</div>}
                         </div>
                     )}
+
+                    <div className="mb-3">
+                        <label htmlFor="shelf_life_days" className="form-label">Vida útil para producción (días)</label>
+                        <input
+                            type="number"
+                            className={`form-control input-clean ${errors.shelf_life_days ? 'is-invalid' : ''}`}
+                            id="shelf_life_days"
+                            min="1"
+                            max="3650"
+                            step="1"
+                            value={data.shelf_life_days}
+                            onChange={(e) => setData('shelf_life_days', e.target.value)}
+                            placeholder="Ej. 5"
+                        />
+                        <div className="form-text">Se usa para calcular el vencimiento de cada lote elaborado.</div>
+                        {errors.shelf_life_days && <div className="invalid-feedback d-block">{errors.shelf_life_days}</div>}
+                    </div>
 
 
                 </form>

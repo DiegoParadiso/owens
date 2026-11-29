@@ -63,3 +63,6 @@ __pycache__/
 
 # Local Agents
 .agents/
+
+# Local demo database
+/apps/web/database/demo.sqlite

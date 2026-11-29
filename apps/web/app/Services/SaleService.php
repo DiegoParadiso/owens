@@ -42,7 +42,13 @@ class SaleService
                 }
                 
                 // Deducir stock
-                $this->productService->deductStock($product, $quantity);
+                $this->productService->deductStock($product, $quantity, [
+                    'movement_type' => 'sale',
+                    'reference_type' => 'sale',
+                    'reference_id' => $sale->id,
+                    'user_id' => Auth::id(),
+                    'reason' => 'Consumo por venta #' . $sale->id . '.',
+                ]);
                 
                 // Crear detalle de venta
                 SaleDetail::create([

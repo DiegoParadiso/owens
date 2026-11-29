@@ -13,9 +13,34 @@ class SalePricingIntegrityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cash_sale_deducts_stock_and_records_a_cash_movement_in_its_register(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $cashRegister = $this->openCashRegisterFor($user);
+        $product = $this->createProduct();
+        $this->mockAfip(120.0);
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'product_id' => [$product->id],
+            'quantity' => [1],
+            'payment_method' => 'cash',
+        ])->assertRedirect(route('sales.index'));
+
+        $sale = Sale::firstOrFail();
+        $this->assertSame($cashRegister->id, $sale->cash_session_id);
+        $this->assertSame(9, $product->fresh()->stock);
+        $this->assertDatabaseHas('cash_transactions', [
+            'cash_session_id' => $cashRegister->id,
+            'type' => 'sale',
+            'amount' => '120.00',
+            'related_id' => $sale->id,
+        ]);
+    }
+
     public function test_sale_prices_and_total_are_calculated_from_catalog_products(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
+        $cashRegister = $this->openCashRegisterFor($user);
         $product = $this->createProduct();
         $this->mockAfip();
 
@@ -31,10 +56,11 @@ class SalePricingIntegrityTest extends TestCase
         $response->assertRedirect(route('sales.index'));
 
         $sale = Sale::with('saleDetails')->firstOrFail();
-        $this->assertSame('240.00', (string) $sale->total_price);
+        $this->assertSame($cashRegister->id, $sale->cash_session_id);
+        $this->assertEquals(240.0, (float) $sale->total_price);
         $this->assertCount(1, $sale->saleDetails);
-        $this->assertSame('120.00', (string) $sale->saleDetails[0]->price);
-        $this->assertSame('240.00', (string) $sale->saleDetails[0]->subtotal);
+        $this->assertEquals(120.0, (float) $sale->saleDetails[0]->price);
+        $this->assertEquals(240.0, (float) $sale->saleDetails[0]->subtotal);
         $this->assertSame(8, $product->fresh()->stock);
     }
 
@@ -42,7 +68,10 @@ class SalePricingIntegrityTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'admin']);
         $product = $this->createProduct();
-        $this->mock(AfipService::class);
+        $this->mock(AfipService::class, function ($mock): void {
+            $mock->shouldNotReceive('getLastVoucher');
+            $mock->shouldNotReceive('requestCAE');
+        });
 
         $response = $this->actingAs($user)->post(route('sales.store'), [
             'product_id' => [$product->id],
@@ -63,9 +92,30 @@ class SalePricingIntegrityTest extends TestCase
         $this->assertSame(10, $product->fresh()->stock);
     }
 
+    public function test_sale_without_an_open_register_is_rejected_for_non_cash_payment(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $product = $this->createProduct();
+        $this->mock(AfipService::class, function ($mock): void {
+            $mock->shouldNotReceive('getLastVoucher');
+            $mock->shouldNotReceive('requestCAE');
+        });
+
+        $this->actingAs($user)->from(route('sales.create'))->post(route('sales.store'), [
+            'product_id' => [$product->id],
+            'quantity' => [1],
+            'payment_method' => 'transfer',
+        ])->assertSessionHasErrors('register_closed');
+
+        $this->assertDatabaseCount('sales', 0);
+        $this->assertDatabaseCount('sale_details', 0);
+        $this->assertSame(10, $product->fresh()->stock);
+    }
+
     public function test_valid_split_payments_are_saved_against_the_server_total(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
+        $this->openCashRegisterFor($user);
         $product = $this->createProduct();
         $this->mockAfip();
 
@@ -84,7 +134,7 @@ class SalePricingIntegrityTest extends TestCase
 
         $response->assertRedirect(route('sales.index'));
         $sale = Sale::with('payments')->firstOrFail();
-        $this->assertSame('240.00', (string) $sale->total_price);
+        $this->assertEquals(240.0, (float) $sale->total_price);
         $this->assertCount(2, $sale->payments);
         $this->assertSame(240.0, (float) $sale->payments->sum('amount'));
     }
@@ -101,13 +151,13 @@ class SalePricingIntegrityTest extends TestCase
         ]);
     }
 
-    private function mockAfip(): void
+    private function mockAfip(float $expectedTotal = 240.0): void
     {
-        $this->mock(AfipService::class, function ($mock): void {
+        $this->mock(AfipService::class, function ($mock) use ($expectedTotal): void {
             $mock->shouldReceive('getLastVoucher')->once()->with(1, 11)->andReturn(0);
             $mock->shouldReceive('requestCAE')
                 ->once()
-                ->withArgs(fn (array $data) => round((float) $data['total'], 2) === 240.0)
+                ->withArgs(fn (array $data) => round((float) $data['total'], 2) === $expectedTotal)
                 ->andReturn((object) ['Resultado' => 'R']);
         });
     }

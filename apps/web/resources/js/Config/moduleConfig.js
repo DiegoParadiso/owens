@@ -2,6 +2,7 @@ export const moduleConfig = {
     dashboard: true,
     cashRegister: true,
     products: true,
+    inventoryLots: true,
     menu: true,
     whatsapp: false,
     production: true,

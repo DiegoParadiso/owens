@@ -18,7 +18,8 @@ class SaleDetail extends Model
         'price',
         'quantity',
         'subtotal',
-        'cost'
+        'cost',
+        'recipe_version_id',
     ];
 
     public function sale()
@@ -29,5 +30,20 @@ class SaleDetail extends Model
     public function product()
     {
         return $this->belongsTo(Product::class, 'product_id', 'id');
+    }
+
+    public function recipeVersion()
+    {
+        return $this->belongsTo(ProductRecipeVersion::class, 'recipe_version_id');
+    }
+
+    public function recipeConsumptions()
+    {
+        return $this->hasMany(SaleRecipeConsumption::class, 'sale_detail_id');
+    }
+
+    public function lotConsumptions()
+    {
+        return $this->hasMany(SaleLotConsumption::class, 'sale_detail_id');
     }
 }

@@ -105,6 +105,9 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
     const handleProductSelect = (id, productId) => {
         const product = products.find(p => p.id == productId);
         if (product) {
+            const purchaseUnitCost = cleanCurrency(product.cost || 0)
+                * Number(product.conversion_factor ?? 1)
+                * Number(product.usage_factor ?? 1);
             const newRows = rows.map(row => {
                 if (row.id === id) {
                     return {
@@ -112,8 +115,8 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
                         product_id: productId,
                         productName: product.name,
                         salePrice: product.price || '',
-                        unit_cost: product.cost || 0,
-                        subtotal: row.quantity * (product.cost || 0),
+                        unit_cost: purchaseUnitCost,
+                        subtotal: row.quantity * purchaseUnitCost,
                         productType: product.type || 'single', // Default to single if not set
                     };
                 }
@@ -204,6 +207,7 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
             product_type: validRows.map(r => r.productType), // Send for both
             quantity: validRows.map(r => r.quantity),
             unit_cost: validRows.map(r => cleanCurrency(r.unit_cost)),
+            expiration_date: validRows.map(r => r.expiration_date || null),
             split_payments: data.payment_method === 'multiple' ? data.split_payments.map(p => ({ ...p, amount: cleanCurrency(p.amount) })) : [],
         }));
 
@@ -300,6 +304,7 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
                 productName: detail.product ? detail.product.name : '',
                 salePrice: detail.product ? (detail.product.price || '') : '',
                 productType: detail.product ? (detail.product.type || 'single') : 'single',
+                expiration_date: detail.expiration_date || detail.inventory_lot?.expiration_date || '',
             }));
             setRows(purchaseRows);
         } else {
@@ -565,7 +570,7 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
                                                         >
                                                             <option value="">Seleccionar</option>
                                                             {products.map(product => (
-                                                                <option key={product.id} value={product.id}>{product.name} ({product.unit || 'Unidad'})</option>
+                                                                <option key={product.id} value={product.id}>{product.name} ({product.purchase_unit || 'Unidad'})</option>
                                                             ))}
                                                         </select>
                                                     )}
@@ -582,7 +587,17 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
                                                         </span>
                                                     </button>
                                                 </div>
-
+                                                <div>
+                                                    <label className="form-label small text-muted mb-1" htmlFor={`expiration-${row.id}`}>Vencimiento del lote (opcional)</label>
+                                                    <input
+                                                        id={`expiration-${row.id}`}
+                                                        type="date"
+                                                        className="form-control form-control-sm input-clean"
+                                                        min={data.date}
+                                                        value={row.expiration_date || ''}
+                                                        onChange={(e) => updateRow(row.id, 'expiration_date', e.target.value)}
+                                                    />
+                                                </div>
 
                                             </div>
                                         </td>
@@ -600,9 +615,11 @@ export default function Index({ purchases = [], suppliers = [], products = [] })
                                                     <i className="bi bi-dash"></i>
                                                 </button>
                                                 <input
-                                                    type="text"
+                                                    type="number"
                                                     className="form-control form-control-sm text-center p-0 input-clean"
                                                     style={{ width: '50px', height: '28px' }}
+                                                    min="1"
+                                                    step="1"
                                                     value={row.quantity}
                                                     onChange={(e) => {
                                                         let val = e.target.value.replace(/-/g, '');

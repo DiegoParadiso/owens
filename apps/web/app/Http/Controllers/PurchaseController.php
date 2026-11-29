@@ -12,17 +12,24 @@ use App\Models\CashMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class PurchaseController extends Controller
 {
     protected $stockService;
     protected $cashRegisterService;
+    protected $inventoryLotService;
 
-    public function __construct(\App\Services\StockService $stockService, \App\Services\CashRegisterService $cashRegisterService)
+    public function __construct(
+        \App\Services\StockService $stockService,
+        \App\Services\CashRegisterService $cashRegisterService,
+        \App\Services\InventoryLotService $inventoryLotService
+    )
     {
         $this->stockService = $stockService;
         $this->cashRegisterService = $cashRegisterService;
+        $this->inventoryLotService = $inventoryLotService;
     }
 
     public function index(Request $request)
@@ -32,13 +39,18 @@ class PurchaseController extends Controller
         
         $perPage = $request->input('per_page', 10);
         
-        $purchases = Purchase::with(['supplier', 'details.product', 'user'])
+        $purchases = Purchase::with(['supplier', 'details.product', 'details.inventoryLot', 'user'])
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
 
         $suppliers = Supplier::all();
-        $products = Product::orderBy('name')->get();
+        $products = Product::query()
+            ->where('is_active', true)
+            ->where(fn ($query) => $query->whereNotIn('category', ['burger', 'extra', 'combo', 'production_formula'])
+                ->orWhereNull('category'))
+            ->orderBy('name')
+            ->get();
 
         return Inertia::render('Purchases/Index', compact('title', 'subtitle', 'purchases', 'suppliers', 'products'));
     }
@@ -46,7 +58,12 @@ class PurchaseController extends Controller
     public function create()
     {
         $suppliers = Supplier::all();
-        $products = Product::orderBy('name')->get();
+        $products = Product::query()
+            ->where('is_active', true)
+            ->where(fn ($query) => $query->whereNotIn('category', ['burger', 'extra', 'combo', 'production_formula'])
+                ->orWhereNull('category'))
+            ->orderBy('name')
+            ->get();
         return \Inertia\Inertia::render('Purchases/Create', [
             'suppliers' => $suppliers,
             'products' => $products
@@ -59,13 +76,18 @@ class PurchaseController extends Controller
             'supplier_id' => 'nullable|exists:suppliers,id',
             'date' => 'required|date',
             'product_id' => 'required|array',
-            'product_id.*' => 'nullable|exists:products,id',
+            'product_id.*' => ['nullable', Rule::exists('products', 'id')
+                ->where('is_active', true)
+                ->where(fn ($query) => $query->whereNotIn('category', ['burger', 'extra', 'combo', 'production_formula'])
+                    ->orWhereNull('category'))],
             'product_name' => 'array',
             'product_name.*' => 'nullable|string|max:255|required_without:product_id.*',
             'sale_price' => 'array',
             'sale_price.*' => 'nullable|numeric|min:0',
-            'quantity' => 'required|array',
-            'quantity.*' => 'numeric|min:0.01',
+            'quantity' => 'required|array|min:1',
+            'quantity.*' => 'required|integer|min:1',
+            'expiration_date' => 'nullable|array',
+            'expiration_date.*' => 'nullable|date|after_or_equal:date',
             'unit_cost' => 'required|array',
             'unit_cost.*' => 'numeric|min:0',
             'payment_method' => 'required',
@@ -161,22 +183,33 @@ class PurchaseController extends Controller
                     }
                 }
 
-                PurchaseDetail::create([
+                $product = Product::whereKey($productId)->lockForUpdate()->firstOrFail();
+                $baseQuantity = $this->stockService->addStock($product, (float) $qty, (float) $cost);
+
+                $detail = PurchaseDetail::create([
                     'purchase_id' => $purchase->id,
                     'product_id' => $productId,
                     'quantity' => $qty,
+                    'base_quantity' => $baseQuantity,
+                    'expiration_date' => $request->input("expiration_date.{$key}"),
                     'unit_cost' => $cost,
                     'total_cost' => $qty * $cost,
                 ]);
-
-                // Update Product Stock and Cost Price (Weighted Average)
-                $product = Product::find($productId);
-                
-                $qtyInUsageUnits = $qty;
-                // Total cost of this batch is $qty * $cost
-                $totalCostOfBatch = $qty * $cost;
-
-                $this->stockService->updateStockAndCost($product, $qtyInUsageUnits, $totalCostOfBatch);
+                $this->inventoryLotService->createLot(
+                    $product,
+                    $baseQuantity,
+                    'purchase',
+                    $detail->expiration_date?->toDateString(),
+                    ($qty * $cost) / $baseQuantity,
+                    ['purchase_detail_id' => $detail->id, 'manufactured_at' => $request->date],
+                    [
+                        'movement_type' => 'purchase',
+                        'reference_type' => 'purchase',
+                        'reference_id' => $purchase->id,
+                        'user_id' => Auth::id(),
+                        'reason' => 'Recepción de compra #' . $purchase->id . '.',
+                    ]
+                );
             }
 
             DB::commit();
@@ -197,13 +230,18 @@ class PurchaseController extends Controller
             'supplier_id' => 'nullable|exists:suppliers,id',
             'date' => 'required|date',
             'product_id' => 'required|array',
-            'product_id.*' => 'nullable|exists:products,id',
+            'product_id.*' => ['nullable', Rule::exists('products', 'id')
+                ->where('is_active', true)
+                ->where(fn ($query) => $query->whereNotIn('category', ['burger', 'extra', 'combo', 'production_formula'])
+                    ->orWhereNull('category'))],
             'product_name' => 'array',
             'product_name.*' => 'nullable|string|max:255|required_without:product_id.*',
             'sale_price' => 'array',
             'sale_price.*' => 'nullable|numeric|min:0',
-            'quantity' => 'required|array',
-            'quantity.*' => 'numeric|min:0.01',
+            'quantity' => 'required|array|min:1',
+            'quantity.*' => 'required|integer|min:1',
+            'expiration_date' => 'nullable|array',
+            'expiration_date.*' => 'nullable|date|after_or_equal:date',
             'unit_cost' => 'required|array',
             'unit_cost.*' => 'numeric|min:0',
             'payment_method' => 'required',
@@ -220,18 +258,10 @@ class PurchaseController extends Controller
 
         try {
             DB::beginTransaction();
+            $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
 
-            // 1. Reverse effects of old purchase
-            foreach ($purchase->details as $detail) {
-                $product = Product::find($detail->product_id);
-                if ($product) {
-                    $qtyInUsageUnits = $detail->quantity;
-                    
-                    // Direct decrement because we are reversing a purchase, ensuring minimum is 0
-                    $newStock = max(0, $product->stock - $qtyInUsageUnits);
-                    $product->update(['stock' => $newStock]);
-                }
-            }
+            // Reverse the original receipt before applying the edited one.
+            $this->reversePurchaseStock($purchase);
             
             // Delete old details
             $purchase->details()->delete();
@@ -321,21 +351,33 @@ class PurchaseController extends Controller
                     }
                 }
 
-                PurchaseDetail::create([
+                $product = Product::whereKey($productId)->lockForUpdate()->firstOrFail();
+                $baseQuantity = $this->stockService->addStock($product, (float) $qty, (float) $cost);
+
+                $detail = PurchaseDetail::create([
                     'purchase_id' => $purchase->id,
                     'product_id' => $productId,
                     'quantity' => $qty,
+                    'base_quantity' => $baseQuantity,
+                    'expiration_date' => $request->input("expiration_date.{$key}"),
                     'unit_cost' => $cost,
                     'total_cost' => $qty * $cost,
                 ]);
-
-                // Update Product Stock and Cost Price
-                $product = Product::find($productId);
-                
-                $qtyInUsageUnits = $qty;
-                $totalCostOfBatch = $qty * $cost;
-
-                $this->stockService->updateStockAndCost($product, $qtyInUsageUnits, $totalCostOfBatch);
+                $this->inventoryLotService->createLot(
+                    $product,
+                    $baseQuantity,
+                    'purchase',
+                    $detail->expiration_date?->toDateString(),
+                    ($qty * $cost) / $baseQuantity,
+                    ['purchase_detail_id' => $detail->id, 'manufactured_at' => $request->date],
+                    [
+                        'movement_type' => 'purchase',
+                        'reference_type' => 'purchase',
+                        'reference_id' => $purchase->id,
+                        'user_id' => Auth::id(),
+                        'reason' => 'Recepción de compra #' . $purchase->id . '.',
+                    ]
+                );
             }
 
             DB::commit();
@@ -354,16 +396,9 @@ class PurchaseController extends Controller
     {
         try {
             DB::beginTransaction();
+            $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
 
-            foreach ($purchase->details as $detail) {
-                $product = Product::find($detail->product_id);
-                if ($product) {
-                    $qtyInUsageUnits = $detail->quantity;
-                    
-                    $newStock = max(0, $product->stock - $qtyInUsageUnits);
-                    $product->update(['stock' => $newStock]);
-                }
-            }
+            $this->reversePurchaseStock($purchase);
 
             // Delete cash movement
             $this->cashRegisterService->deleteRelatedMovements('purchase', $purchase->id);
@@ -378,6 +413,42 @@ class PurchaseController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Error al eliminar la compra: ' . $e->getMessage());
+        }
+    }
+
+    private function reversePurchaseStock(Purchase $purchase): void
+    {
+        foreach ($purchase->details()->lockForUpdate()->get() as $detail) {
+            $lot = \App\Models\InventoryLot::where('purchase_detail_id', $detail->id)->lockForUpdate()->first();
+            if ($lot && (
+                (int) $lot->remaining_quantity !== (int) $lot->received_quantity
+                || $lot->saleConsumptions()->exists()
+                || $lot->productionConsumptions()->exists()
+            )) {
+                throw new \RuntimeException("No se puede editar ni eliminar la compra: el lote {$lot->lot_code} ya tuvo consumos trazables.");
+            }
+
+            $product = Product::whereKey($detail->product_id)->lockForUpdate()->first();
+            if (!$product) {
+                continue;
+            }
+
+            $baseQuantity = $detail->base_quantity
+                ?? (int) $this->stockService->convertPurchaseQuantityToBaseUnits($product, (float) $detail->quantity);
+
+            $this->stockService->removePurchasedStock(
+                $product,
+                (int) $baseQuantity,
+                (float) $detail->total_cost
+            );
+            $this->inventoryLotService->recordPurchaseReversal(
+                $product->fresh(),
+                (int) $baseQuantity,
+                (float) $detail->total_cost,
+                $lot,
+                (int) $purchase->id,
+                Auth::id()
+            );
         }
     }
 }

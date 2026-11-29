@@ -28,6 +28,10 @@ class CashRegisterController extends Controller
             abort(403);
         }
 
+        if ($register->status !== 'closed') {
+            abort(409, 'El reporte de arqueo está disponible después del cierre.');
+        }
+
         // Calculate totals for the report
         $income = $register->movements->whereIn('type', ['income', 'sale'])->sum('amount');
         $expense = $register->movements->whereIn('type', ['expense', 'purchase'])->sum('amount');
@@ -64,23 +68,6 @@ class CashRegisterController extends Controller
             ]);
         }
 
-        // Calcular totales
-        $income = $openRegister->movements()->whereIn('type', ['income', 'sale'])->sum('amount');
-        $expense = $openRegister->movements()->whereIn('type', ['expense', 'purchase'])->sum('amount');
-        $currentBalance = $openRegister->opening_amount + $income - $expense;
-
-        $movements = $openRegister->movements()
-            ->with([
-                'related' => function ($morphTo) {
-                    $morphTo->morphWith([
-                        \App\Models\Sale::class => ['saleDetails.product'],
-                        \App\Models\Expense::class => [],
-                    ]);
-                }
-            ])
-            ->latest()
-            ->get();
-
         // Fetch history of closed sessions
         $lastClosures = CashRegister::where('user_id', Auth::id())
             ->where('status', 'closed')
@@ -89,12 +76,8 @@ class CashRegisterController extends Controller
             ->get();
 
         return \Inertia\Inertia::render('CashRegister/Index', [
-            'openRegister' => $openRegister,
-            'currentBalance' => $currentBalance,
-            'income' => $income,
-            'expense' => $expense,
-            'movements' => $movements,
-            'lastClosures' => $lastClosures
+            'openRegister' => $openRegister->only(['id', 'status', 'opened_at']),
+            'lastClosures' => $lastClosures,
         ]);
     }
 
@@ -163,7 +146,7 @@ class CashRegisterController extends Controller
 
             if ((float) $validated['amount'] > $currentBalance) {
                 return redirect()->back()->withErrors([
-                    'amount' => 'Efectivo insuficiente en caja. Saldo disponible: $' . number_format($currentBalance, 2, ',', '.')
+                    'amount' => 'Efectivo insuficiente en caja.'
                 ]);
             }
         }

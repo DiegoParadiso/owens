@@ -36,4 +36,9 @@ class CashRegister extends Model
     {
         return $this->hasMany(CashMovement::class, 'cash_session_id');
     }
+
+    public function sales()
+    {
+        return $this->hasMany(Sale::class, 'cash_session_id');
+    }
 }

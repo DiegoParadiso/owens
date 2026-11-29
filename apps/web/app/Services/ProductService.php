@@ -10,15 +10,28 @@ use Illuminate\Database\QueryException;
 
 class ProductService
 {
+    public function __construct(private InventoryLotService $inventoryLotService)
+    {
+    }
     /**
      * Create a new product
      */
     public function createProduct(array $data): Product
     {
+        $stock = (float) ($data['stock'] ?? 0);
+        if (!is_finite($stock) || $stock < 0 || abs($stock - round($stock)) > 0.0000001) {
+            throw new \InvalidArgumentException('El stock inicial debe ser un entero no negativo.');
+        }
+
         $data['user_id'] = Auth::id();
         $data['type'] = $data['type'] ?? 'single';
-        
-        return Product::create($data);
+
+        return DB::transaction(function () use ($data) {
+            $product = Product::create($data);
+            $this->inventoryLotService->createOpeningLot($product);
+
+            return $product;
+        });
     }
 
     /**
@@ -26,6 +39,10 @@ class ProductService
      */
     public function updateProduct(Product $product, array $data): bool
     {
+        if (isset($data['stock']) && (int) $data['stock'] !== (int) $product->stock) {
+            throw new \InvalidArgumentException('El stock no se modifica desde la ficha del producto; registra el movimiento de inventario correspondiente.');
+        }
+        unset($data['stock']);
         $data['user_id'] = Auth::id();
         
         return $product->update($data);
@@ -51,10 +68,34 @@ class ProductService
      */
     public function addStock(Product $product, float $quantity): Product
     {
-        $product->stock += $quantity;
-        $product->save();
-        
-        return $product;
+        if ($quantity <= 0 || abs($quantity - round($quantity)) > 0.0000001) {
+            throw new \InvalidArgumentException('La cantidad a ingresar debe ser un entero mayor que cero.');
+        }
+
+        return DB::transaction(function () use ($product, $quantity) {
+            $lockedProduct = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            if ((int) $lockedProduct->stock > 2147483647 - (int) $quantity) {
+                throw new \InvalidArgumentException('La cantidad supera el máximo de stock permitido.');
+            }
+
+            $lockedProduct->increment('stock', (int) $quantity);
+            $lockedProduct->refresh();
+            $this->inventoryLotService->createLot(
+                $lockedProduct,
+                (int) $quantity,
+                'manual_receipt',
+                null,
+                (float) ($lockedProduct->cost ?? 0),
+                [],
+                [
+                    'movement_type' => 'receipt',
+                    'user_id' => Auth::id(),
+                    'reason' => 'Ingreso manual de stock.',
+                ]
+            );
+
+            return $lockedProduct;
+        });
     }
 
     /**
@@ -109,18 +150,27 @@ class ProductService
     /**
      * Deduct stock from product
      */
-    public function deductStock(Product $product, float $quantity): void
+    public function deductStock(Product $product, float $quantity, array $movementContext = []): void
     {
-        if ($product->type === 'combo') {
-            foreach ($product->components as $component) {
-                $requiredQty = $component->quantity * $quantity;
-                $component->childProduct->stock -= $requiredQty;
-                $component->childProduct->save();
-            }
-        } else {
-            $product->stock -= $quantity;
-            $product->save();
+        if ($quantity <= 0 || abs($quantity - round($quantity)) > 0.0000001) {
+            throw new \InvalidArgumentException('La cantidad a descontar debe ser un entero mayor que cero.');
         }
+
+        DB::transaction(function () use ($product, $quantity, $movementContext) {
+            if ($product->type === 'combo') {
+                foreach ($product->components as $component) {
+                    $requiredQuantity = (float) $component->quantity * $quantity;
+                    if (abs($requiredQuantity - round($requiredQuantity)) > 0.0000001) {
+                        throw new \InvalidArgumentException('La receta requiere cantidades fraccionarias incompatibles con el stock.');
+                    }
+                    $this->inventoryLotService->consumeFefo($component->childProduct, (int) round($requiredQuantity), null, $movementContext);
+                }
+
+                return;
+            }
+
+            $this->inventoryLotService->consumeFefo($product, (int) $quantity, null, $movementContext);
+        });
     }
 }
 

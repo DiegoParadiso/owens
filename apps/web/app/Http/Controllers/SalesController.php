@@ -9,9 +9,14 @@ use App\Models\SalePayment;
 use App\Models\Product;
 use App\Models\CashRegister;
 use App\Models\CashMovement;
+use App\Models\SaleRecipeConsumption;
+use App\Services\MenuRecipeService;
+use App\Models\SaleLotConsumption;
+use App\Services\InventoryLotService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class SalesController extends Controller
 {
@@ -19,43 +24,35 @@ class SalesController extends Controller
     protected $stockService;
     protected $cashRegisterService;
     protected $afipService;
+    protected $menuRecipeService;
+    protected $inventoryLotService;
 
     public function __construct(
         \App\Services\StockService $stockService, 
         \App\Services\CashRegisterService $cashRegisterService,
-        \App\Services\AfipService $afipService
+        \App\Services\AfipService $afipService,
+        MenuRecipeService $menuRecipeService,
+        InventoryLotService $inventoryLotService
     )
     {
         $this->stockService = $stockService;
         $this->cashRegisterService = $cashRegisterService;
         $this->afipService = $afipService;
+        $this->menuRecipeService = $menuRecipeService;
+        $this->inventoryLotService = $inventoryLotService;
     }
 
     public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
         
-        $sales = Sale::with(['user', 'saleDetails.product', 'payments'])
+        $sales = Sale::with(['user', 'saleDetails.product', 'saleDetails.recipeVersion', 'payments'])
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
         
-        // Include products with stock > 0 OR all combos (virtual stock)
-        // For combos, load components to check stock availability
         $manageStock = \App\Models\Setting::where('key', 'manage_stock')->value('value') ?? 'true';
-        $products = Product::where(function($query) use ($manageStock) {
-            // Include all Menu items (Burgers, Extras, Combos) regardless of stock
-            $query->whereIn('category', ['burger', 'extra', 'combo'])
-            // OR include regular products (Single) depending on stock logic
-                  ->orWhere(function($q) use ($manageStock) {
-                      $q->where('type', 'single');
-                      if ($manageStock === 'true') {
-                          $q->where('stock', '>', 0);
-                      }
-                  });
-        })
-        ->orderBy('name')
-        ->get();
+        $products = $this->saleableProducts($manageStock)->orderBy('name')->get();
         
         return \Inertia\Inertia::render('Sales/Index', [
             'sales' => $sales,
@@ -67,7 +64,7 @@ class SalesController extends Controller
     public function create()
     {
         $manageStock = \App\Models\Setting::where('key', 'manage_stock')->value('value') ?? 'true';
-        $products = $manageStock === 'true' ? Product::where('stock', '>', 0)->get() : Product::all();
+        $products = $this->saleableProducts($manageStock)->orderBy('name')->get();
         return \Inertia\Inertia::render('Sales/Create', [
             'products' => $products
         ]);
@@ -78,7 +75,7 @@ class SalesController extends Controller
     {
         $validate = $request->validate([
             'product_id' => 'required|array|min:1',
-            'product_id.*' => 'required|integer|exists:products,id',
+            'product_id.*' => ['required', 'integer', Rule::exists('products', 'id')->where('is_active', true)],
             'quantity' => 'required|array|min:1',
             'quantity.*' => 'required|integer|min:1',
             'payment_method' => 'required|in:cash,debit_card,credit_card,transfer,qr,multiple',
@@ -87,6 +84,7 @@ class SalesController extends Controller
             'split_payments.*.amount' => 'required_if:payment_method,multiple|numeric|decimal:0,2|min:0.01',
         ], [
             'product_id.required' => 'Debes agregar al menos un producto.',
+            'product_id.*.exists' => 'El producto seleccionado no está activo en el catálogo.',
             'payment_method.required' => 'Selecciona un método de pago.',
             'split_payments.required_if' => 'Debes especificar los pagos divididos.',
         ]);
@@ -100,7 +98,10 @@ class SalesController extends Controller
             ]);
         }
 
-        $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+        $products = Product::whereIn('id', $productIds)
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('id');
         $saleItems = [];
         $totalCents = 0;
 
@@ -109,6 +110,12 @@ class SalesController extends Controller
             if (!$product) {
                 return redirect()->back()->withErrors([
                     'product_id' => 'Uno de los productos seleccionados ya no está disponible.',
+                ]);
+            }
+
+            if ($product->category === 'production_formula') {
+                return redirect()->back()->withErrors([
+                    'product_id' => 'Los intermedios elaborados solo pueden venderse como parte de un producto de menú.',
                 ]);
             }
 
@@ -140,16 +147,13 @@ class SalesController extends Controller
         DB::beginTransaction();
 
         try {
-            // Ensure register is open check if paying by cash (or partial cash)
-            if ($request->payment_method === 'cash' || 
-               ($request->payment_method === 'multiple' && collect($request->split_payments)->contains('method', 'cash'))) {
-                $this->cashRegisterService->getOpenRegister();
-            }
+            $cashRegister = $this->cashRegisterService->getOpenRegister();
 
             // Data penjualan yang será será guardada
             $sale_data = [
                 'sale_date' => now(),
                 'user_id' => Auth::user()->id,
+                'cash_session_id' => $cashRegister->id,
                 'total_price' => $totalPrice,
                 'payment_method' => $request->payment_method,
             ];
@@ -159,27 +163,74 @@ class SalesController extends Controller
             foreach ($saleItems as $item) {
                 $product = $item['product'];
                 $quantitySold = $item['quantity'];
+                $directLotAllocations = [];
 
                 try {
                     $manageStock = \App\Models\Setting::where('key', 'manage_stock')->value('value') ?? 'true';
-                    $isMenu = in_array($product->category, ['burger', 'extra', 'combo']);
-                    if ($manageStock === 'true' && !$isMenu && $product->type === 'single') {
+                    $isMenu = in_array($product->category, ['burger', 'extra', 'combo', 'production_formula'], true);
+                    $recipe = null;
+                    if ($isMenu) {
+                        $recipe = $this->menuRecipeService->applyRecipeForSale(
+                            $product,
+                            $quantitySold,
+                            $this->stockService,
+                            $manageStock === 'true',
+                            [
+                                'movement_type' => 'sale',
+                                'reference_type' => 'sale',
+                                'reference_id' => $savedSale->id,
+                                'user_id' => Auth::id(),
+                                'reason' => 'Consumo por venta #' . $savedSale->id . '.',
+                            ]
+                        );
+                    } elseif ($manageStock === 'true' && $product->type === 'single') {
                         // Venta Directa
-                        $this->stockService->processStock($product, $quantitySold, 'deduct');
+                        $directLotAllocations = $this->stockService->processStock($product, $quantitySold, 'deduct', [
+                            'movement_type' => 'sale',
+                            'reference_type' => 'sale',
+                            'reference_id' => $savedSale->id,
+                            'user_id' => Auth::id(),
+                            'reason' => 'Consumo por venta #' . $savedSale->id . '.',
+                        ]);
                     }
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return redirect()->back()->with('error', $e->getMessage());
                 }
 
-                SaleDetail::create([
+                $saleDetail = SaleDetail::create([
                     'sale_id' => $savedSale->id,
                     'product_id' => $product->id,
                     'price' => $item['price'],
                     'quantity' => $quantitySold,
                     'subtotal' => $item['subtotal'],
                     'cost' => $product->cost ?? 0, // SAVE HISTORICAL COST
+                    'recipe_version_id' => $recipe['recipe_version_id'] ?? null,
                 ]);
+
+                foreach ($recipe['consumptions'] ?? [] as $consumption) {
+                    SaleRecipeConsumption::create([
+                        'sale_detail_id' => $saleDetail->id,
+                        'ingredient_product_id' => $consumption['ingredient_product_id'],
+                        'quantity' => $consumption['quantity'],
+                    ]);
+
+                    foreach ($consumption['lot_allocations'] as $allocation) {
+                        SaleLotConsumption::create([
+                            'sale_detail_id' => $saleDetail->id,
+                            'inventory_lot_id' => $allocation['inventory_lot_id'],
+                            'quantity' => $allocation['quantity'],
+                        ]);
+                    }
+                }
+
+                foreach ($directLotAllocations as $allocation) {
+                    SaleLotConsumption::create([
+                        'sale_detail_id' => $saleDetail->id,
+                        'inventory_lot_id' => $allocation['lot']->id,
+                        'quantity' => $allocation['quantity'],
+                    ]);
+                }
             }
 
             // Handle payments (split or single)
@@ -326,20 +377,46 @@ class SalesController extends Controller
         try {
             DB::beginTransaction();
             
-            $sale = Sale::find($id);
+            $sale = Sale::whereKey($id)->lockForUpdate()->first();
             if (!$sale) {
+                DB::rollBack();
                 return redirect()->route('sales.index')->with('error', 'Venta no encontrada.');
             }
 
             // Restaurar stock y eliminar detalles
             $manageStock = \App\Models\Setting::where('key', 'manage_stock')->value('value') ?? 'true';
-            $saleDetails = SaleDetail::where('sale_id', $id)->get();
+            $saleDetails = SaleDetail::with(['recipeConsumptions.ingredient', 'lotConsumptions'])->where('sale_id', $id)->get();
             foreach ($saleDetails as $detail) {
                 $product = Product::find($detail->product_id);
-                if ($product) {
-                    $isMenu = in_array($product->category, ['burger', 'extra', 'combo']);
-                    if ($manageStock === 'true' && !$isMenu && $product->type === 'single') {
-                        $this->stockService->processStock($product, $detail->quantity, 'restore');
+                if ($manageStock === 'true') {
+                    if ($detail->lotConsumptions->isNotEmpty()) {
+                        $this->inventoryLotService->restoreAllocations($detail->lotConsumptions->map(fn ($consumption) => [
+                            'inventory_lot_id' => $consumption->inventory_lot_id,
+                            'quantity' => $consumption->quantity,
+                        ])->all(), [
+                            'movement_type' => 'sale_return',
+                            'reference_type' => 'sale',
+                            'reference_id' => $sale->id,
+                            'user_id' => Auth::id(),
+                            'reason' => 'Restitución por anulación de venta #' . $sale->id . '.',
+                        ]);
+                    } else {
+                        foreach ($detail->recipeConsumptions as $consumption) {
+                            $this->inventoryLotService->restoreUntrackedStock($consumption->ingredient, (int) $consumption->quantity, [
+                                'reference_id' => $sale->id,
+                                'reason' => 'Restitución de saldo legado por anulación de venta #' . $sale->id . '.',
+                            ]);
+                        }
+
+                        if ($product) {
+                            $isMenu = in_array($product->category, ['burger', 'extra', 'combo', 'production_formula'], true);
+                            if (!$isMenu && $product->type === 'single') {
+                                $this->inventoryLotService->restoreUntrackedStock($product, (int) $detail->quantity, [
+                                    'reference_id' => $sale->id,
+                                    'reason' => 'Restitución de saldo legado por anulación de venta #' . $sale->id . '.',
+                                ]);
+                            }
+                        }
                     }
                 }
                 $detail->delete();
@@ -361,5 +438,25 @@ class SalesController extends Controller
             DB::rollBack();
             return redirect()->route('sales.index')->with('error', 'Error al eliminar la venta: ' . $e->getMessage());
         }
+    }
+
+    private function saleableProducts(string $manageStock)
+    {
+        return Product::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($manageStock) {
+                $query->where(function ($menu) {
+                    $menu->whereIn('category', ['burger', 'extra', 'combo'])
+                        ->where(function ($recipe) {
+                            $recipe->whereHas('recipeVersions', fn ($version) => $version->whereNull('effective_until'))
+                                ->orWhereHas('components');
+                        });
+                })->orWhere(function ($single) use ($manageStock) {
+                    $single->where('type', 'single');
+                    if ($manageStock === 'true') {
+                        $single->where('stock', '>', 0);
+                    }
+                });
+            });
     }
 }

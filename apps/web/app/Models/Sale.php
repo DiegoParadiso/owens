@@ -15,6 +15,7 @@ class Sale extends Model
         'sale_date',
         'total_price',
         'user_id',
+        'cash_session_id',
         'payment_method',
         'afip_cae',
         'afip_cae_fch_vto',
@@ -45,5 +46,10 @@ class Sale extends Model
     public function payments()
     {
         return $this->hasMany(SalePayment::class);
+    }
+
+    public function cashRegister()
+    {
+        return $this->belongsTo(CashRegister::class, 'cash_session_id');
     }
 }

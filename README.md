@@ -36,39 +36,37 @@ owens-system/
 
 ## Instalación y Configuración Local
 
-Ingresar a la aplicación web:
+Ingresar a la aplicación web e instalar las dependencias si aún no están disponibles:
 
 ```bash
 cd apps/web
-```
-
-Instalar dependencias de backend y frontend:
-
-```bash
 composer install
 npm install
 ```
 
-Configurar variables de entorno y generar clave:
+Para trabajar con la aplicación local estándar, no copies ni reemplaces `.env`: la conexión puede apuntar a una base remota. Los comandos siguientes fuerzan explícitamente la base SQLite del proyecto, `database/database.sqlite`:
 
 ```bash
-cp .env.example .env
-php artisan key:generate
+APP_ENV=local DB_URL= DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan config:clear
+APP_ENV=local DB_URL= DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate
+APP_ENV=local DB_URL= DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan db:seed
 ```
 
-Ejecutar migraciones y datos semilla:
+`migrate` aplica las migraciones pendientes sin borrar tablas. El seeder normal valida que solo se ejecute en el entorno local/de pruebas y contra `apps/web/database/database.sqlite`; crea las cuentas originales (`admin@owens.com`, `cajero@owens.com`, `cocinero@owens.com`) y una carga inicial de ejemplo con ingredientes, recetas, proveedores, compras, vencimientos por lote, caja y ventas. Los proveedores, precios, costos, existencias y transacciones son ficticios: reemplázalos por los datos reales antes de operar comercialmente. Para cuentas nuevas la contraseña inicial es `password`; puedes definir `OWENS_INITIAL_PASSWORD` antes de sembrar. El seeder no cambia contraseñas de cuentas ya existentes y no debe usarse en producción.
+
+Inicia Laravel en una terminal:
 
 ```bash
-php artisan migrate --seed
+APP_ENV=local DB_URL= DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" APP_URL=http://127.0.0.1:8000 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Iniciar entorno de desarrollo:
+En otra terminal, desde `apps/web`, inicia Vite:
 
 ```bash
 npm run dev
-# En otra terminal:
-php artisan serve
 ```
+
+Abre `http://127.0.0.1:8000/admin`. Inicia sesión con `admin@owens.com` o `cajero@owens.com` y la contraseña inicial indicada arriba. En otra terminal, ejecuta `npm run dev`. No uses `migrate:fresh`: elimina todas las tablas y su contenido de la base seleccionada. La página pública `/hacer-pedido` sigue siendo una interfaz estática y no persiste pedidos ni lee estos productos desde la base.
 
 ## Ramas
 

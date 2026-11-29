@@ -1,0 +1,341 @@
+{
+  "_Alerts-4OYCZNDp.js": {
+    "file": "assets/Alerts-4OYCZNDp.js",
+    "name": "Alerts"
+  },
+  "_CurrencyInput-7bUmBUAi.js": {
+    "file": "assets/CurrencyInput-7bUmBUAi.js",
+    "name": "CurrencyInput",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "_Drawer-D1Pqy-Ub.js": {
+    "file": "assets/Drawer-D1Pqy-Ub.js",
+    "name": "Drawer",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "_FinanceNavbar-ZuzcPXJW.js": {
+    "file": "assets/FinanceNavbar-ZuzcPXJW.js",
+    "name": "FinanceNavbar",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "_Formatters-DeVhGHwa.js": {
+    "file": "assets/Formatters-DeVhGHwa.js",
+    "name": "Formatters"
+  },
+  "_MainLayout-BMnCmuA7.js": {
+    "file": "assets/MainLayout-BMnCmuA7.js",
+    "name": "MainLayout",
+    "imports": [
+      "resources/js/app.jsx",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "_Pagination-C70lRPNS.js": {
+    "file": "assets/Pagination-C70lRPNS.js",
+    "name": "Pagination",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "_lottie-react.esm-BR3F7mlP.js": {
+    "file": "assets/lottie-react.esm-BR3F7mlP.js",
+    "name": "lottie-react.esm",
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-BeN0l7sA.css",
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/js/Pages/Auth/Login.jsx": {
+    "file": "assets/Login-Bm6_CjVw.js",
+    "name": "Login",
+    "src": "resources/js/Pages/Auth/Login.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/BurgerSelector.jsx": {
+    "file": "assets/BurgerSelector-DAa4gHSe.js",
+    "name": "BurgerSelector",
+    "src": "resources/js/Pages/BurgerSelector.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ],
+    "css": [
+      "assets/BurgerSelector-qOM6C4mz.css"
+    ]
+  },
+  "resources/js/Pages/CashRegister/Index.jsx": {
+    "file": "assets/Index-DPfLqQU1.js",
+    "name": "Index",
+    "src": "resources/js/Pages/CashRegister/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_CurrencyInput-7bUmBUAi.js",
+      "_Formatters-DeVhGHwa.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Combos/Index.jsx": {
+    "file": "assets/Index-DfAZ2xq8.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Combos/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_CurrencyInput-7bUmBUAi.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Pagination-C70lRPNS.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/ComingSoon.jsx": {
+    "file": "assets/ComingSoon-BxMQ2IEf.js",
+    "name": "ComingSoon",
+    "src": "resources/js/Pages/ComingSoon.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Dashboard.jsx": {
+    "file": "assets/Dashboard-DAEIxm5y.js",
+    "name": "Dashboard",
+    "src": "resources/js/Pages/Dashboard.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Dev/RetroalimentacionesShowcase.jsx": {
+    "file": "assets/RetroalimentacionesShowcase-COeiEf9J.js",
+    "name": "RetroalimentacionesShowcase",
+    "src": "resources/js/Pages/Dev/RetroalimentacionesShowcase.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ]
+  },
+  "resources/js/Pages/ExpenseCategories/Index.jsx": {
+    "file": "assets/Index-D16GIc8J.js",
+    "name": "Index",
+    "src": "resources/js/Pages/ExpenseCategories/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_Alerts-4OYCZNDp.js",
+      "_FinanceNavbar-ZuzcPXJW.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Expenses/Index.jsx": {
+    "file": "assets/Index-B3kq8m2v.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Expenses/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_CurrencyInput-7bUmBUAi.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Pagination-C70lRPNS.js",
+      "_FinanceNavbar-ZuzcPXJW.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Landing.jsx": {
+    "file": "assets/Landing-DuYpDGpd.js",
+    "name": "Landing",
+    "src": "resources/js/Pages/Landing.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx"
+    ],
+    "css": [
+      "assets/Landing-DwxtOzPG.css"
+    ]
+  },
+  "resources/js/Pages/Menu/Index.jsx": {
+    "file": "assets/Index-CZf6V2s0.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Menu/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_lottie-react.esm-BR3F7mlP.js",
+      "resources/js/Pages/Menu/RecipeCatalog.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Pagination-C70lRPNS.js"
+    ]
+  },
+  "resources/js/Pages/Menu/RecipeCatalog.jsx": {
+    "file": "assets/RecipeCatalog-Bu_Iaif4.js",
+    "name": "RecipeCatalog",
+    "src": "resources/js/Pages/Menu/RecipeCatalog.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Pagination-C70lRPNS.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Products/Index.jsx": {
+    "file": "assets/Index-Dg2aAl4e.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Products/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_CurrencyInput-7bUmBUAi.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Pagination-C70lRPNS.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Purchases/Index.jsx": {
+    "file": "assets/Index-C3Q5JWCX.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Purchases/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_CurrencyInput-7bUmBUAi.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Pagination-C70lRPNS.js",
+      "_FinanceNavbar-ZuzcPXJW.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Reports/Index.jsx": {
+    "file": "assets/Index-DqeU3hH5.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Reports/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Sales/Index.jsx": {
+    "file": "assets/Index-tuRQ2p6A.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Sales/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Formatters-DeVhGHwa.js",
+      "_Pagination-C70lRPNS.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Settings/Index.jsx": {
+    "file": "assets/Index-BLw737MU.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Settings/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_Alerts-4OYCZNDp.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Suppliers/Edit.jsx": {
+    "file": "assets/Edit-DCnE766k.js",
+    "name": "Edit",
+    "src": "resources/js/Pages/Suppliers/Edit.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/Pages/Suppliers/Index.jsx": {
+    "file": "assets/Index-DY2fEQYT.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Suppliers/Index.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.jsx",
+      "_MainLayout-BMnCmuA7.js",
+      "_Drawer-D1Pqy-Ub.js",
+      "_Alerts-4OYCZNDp.js",
+      "_Pagination-C70lRPNS.js",
+      "_FinanceNavbar-ZuzcPXJW.js",
+      "_lottie-react.esm-BR3F7mlP.js"
+    ]
+  },
+  "resources/js/app.jsx": {
+    "file": "assets/app-C6di_E51.js",
+    "name": "app",
+    "src": "resources/js/app.jsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/Pages/Auth/Login.jsx",
+      "resources/js/Pages/BurgerSelector.jsx",
+      "resources/js/Pages/CashRegister/Index.jsx",
+      "resources/js/Pages/Combos/Index.jsx",
+      "resources/js/Pages/ComingSoon.jsx",
+      "resources/js/Pages/Dashboard.jsx",
+      "resources/js/Pages/Dev/RetroalimentacionesShowcase.jsx",
+      "resources/js/Pages/ExpenseCategories/Index.jsx",
+      "resources/js/Pages/Expenses/Index.jsx",
+      "resources/js/Pages/Landing.jsx",
+      "resources/js/Pages/Menu/Index.jsx",
+      "resources/js/Pages/Menu/RecipeCatalog.jsx",
+      "resources/js/Pages/Products/Index.jsx",
+      "resources/js/Pages/Purchases/Index.jsx",
+      "resources/js/Pages/Reports/Index.jsx",
+      "resources/js/Pages/Sales/Index.jsx",
+      "resources/js/Pages/Settings/Index.jsx",
+      "resources/js/Pages/Suppliers/Edit.jsx",
+      "resources/js/Pages/Suppliers/Index.jsx"
+    ]
+  }
+}

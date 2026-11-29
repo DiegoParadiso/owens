@@ -25,7 +25,14 @@ class Product extends Model // Changed class name from Produk to Product
         'base_unit',
         'usage_factor',
         'batch_yield', // Added batch_yield
+        'shelf_life_days',
+        'is_active',
         'user_id' // Changed from 'Users_id' to 'user_id'
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'shelf_life_days' => 'integer',
     ];
 
     public function saleDetails() // Changed method name from detailPenjualans to saleDetails
@@ -36,5 +43,25 @@ class Product extends Model // Changed class name from Produk to Product
     public function purchaseDetails()
     {
         return $this->hasMany(PurchaseDetail::class, 'product_id');
+    }
+
+    public function components()
+    {
+        return $this->hasMany(ProductComponent::class, 'parent_product_id');
+    }
+
+    public function recipeVersions()
+    {
+        return $this->hasMany(ProductRecipeVersion::class);
+    }
+
+    public function inventoryLots()
+    {
+        return $this->hasMany(InventoryLot::class);
+    }
+
+    public function inventoryMovements()
+    {
+        return $this->hasMany(InventoryLotMovement::class);
     }
 }

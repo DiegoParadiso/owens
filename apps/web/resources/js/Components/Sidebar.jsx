@@ -69,9 +69,20 @@ export default function Sidebar({ isOpen, toggleSidebar, darkMode }) {
                                     <i className="fa fa-box me-3" style={{ width: '24px', textAlign: 'center' }}></i>Inventario
                                 </Link>
                             )}
-                            {(user.role === 'admin' || user.role === 'owner' || user.role === 'cajero') && moduleConfig.menu && (
+                            {(user.role === 'admin' || user.role === 'owner' || user.role === 'encargado' || user.role === 'auditor') && moduleConfig.inventoryLots && (
+                                <Link href="/admin/inventory/lots" className={`nav-item nav-link d-flex align-items-center ${isActive('/admin/inventory/lots')}`}>
+                                    <i className="fa fa-boxes me-3" style={{ width: '24px', textAlign: 'center' }}></i>Stock y trazabilidad
+                                </Link>
+                            )}
+                            {(user.role === 'admin' || user.role === 'owner' || user.role === 'encargado') && moduleConfig.menu && (
                                 <Link href="/admin/menu" className={`nav-item nav-link d-flex align-items-center ${isActive('/admin/menu')}`}>
                                     <i className="fa fa-book-open me-3" style={{ width: '24px', textAlign: 'center' }}></i>Menú
+                                </Link>
+                            )}
+
+                            {(user.role === 'admin' || user.role === 'owner' || user.role === 'encargado') && moduleConfig.production && (
+                                <Link href="/admin/production" className={`nav-item nav-link d-flex align-items-center ${isActive('/admin/production')}`}>
+                                    <i className="fa fa-industry me-3" style={{ width: '24px', textAlign: 'center' }}></i>Elaboración
                                 </Link>
                             )}
 
